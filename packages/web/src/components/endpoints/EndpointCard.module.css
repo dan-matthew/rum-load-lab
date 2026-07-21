@@ -1,0 +1,214 @@
+.card {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	padding: var(--space-3) var(--space-3) var(--space-3) var(--space-2);
+	background: var(--bg-surface-raised);
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--radius-lg);
+	transition:
+		border-color var(--duration-fast) var(--ease-standard),
+		background-color var(--duration-fast) var(--ease-standard);
+}
+.card:hover {
+	border-color: var(--border-default);
+	background: color-mix(in srgb, var(--bg-surface-raised) 92%, var(--white));
+}
+.card[data-validation='invalid'] {
+	border-left: 2px solid var(--status-error);
+}
+.card[data-validation='warning'] {
+	border-left: 2px solid var(--status-warning);
+}
+.disabled {
+	opacity: 0.55;
+}
+
+.dragHandle {
+	display: inline-flex;
+	align-items: center;
+	color: var(--text-disabled);
+	cursor: grab;
+	padding: 0 var(--space-1);
+	font-size: var(--text-md);
+	line-height: 1;
+}
+.dragHandle:active {
+	cursor: grabbing;
+}
+
+.main {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	flex: 1;
+	min-width: 0;
+	text-align: left;
+	border-radius: var(--radius-sm);
+}
+
+.method {
+	flex-shrink: 0;
+	width: 52px;
+	text-align: center;
+	padding: 3px 0;
+	border-radius: var(--radius-sm);
+	font-family: var(--font-mono);
+	font-size: var(--text-2xs);
+	font-weight: var(--weight-bold);
+	letter-spacing: var(--tracking-wide);
+	background: var(--status-neutral-bg);
+	color: var(--text-secondary);
+}
+.m_GET {
+	color: var(--http-2xx);
+	background: var(--status-success-bg);
+}
+.m_POST {
+	color: var(--accent-hover);
+	background: var(--accent-soft-bg);
+}
+.m_PUT,
+.m_PATCH {
+	color: var(--status-warning);
+	background: var(--status-warning-bg);
+}
+.m_DELETE {
+	color: var(--status-error);
+	background: var(--status-error-bg);
+}
+
+.identity {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+.name {
+	font-size: var(--text-md);
+	font-weight: var(--weight-medium);
+	color: var(--text-primary);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.url {
+	display: flex;
+	gap: var(--space-1);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	min-width: 0;
+}
+.host {
+	color: var(--text-secondary);
+	flex-shrink: 0;
+}
+.path {
+	color: var(--text-tertiary);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.meta {
+	display: flex;
+	align-items: center;
+	gap: var(--space-4);
+	flex-shrink: 0;
+}
+
+.weight {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	font-size: var(--text-xs);
+	color: var(--text-secondary);
+	min-width: 92px;
+}
+.weightBarTrack {
+	width: 44px;
+	height: 4px;
+	border-radius: var(--radius-pill);
+	background: var(--bg-surface-sunken);
+	overflow: hidden;
+}
+.weightBarFill {
+	display: block;
+	height: 100%;
+	background: var(--accent);
+	border-radius: var(--radius-pill);
+	transition: width var(--duration-base) var(--ease-standard);
+}
+
+/* toggle switch */
+.toggle {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	cursor: pointer;
+}
+.toggle input {
+	position: absolute;
+	opacity: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	cursor: pointer;
+}
+.track {
+	width: 34px;
+	height: 20px;
+	border-radius: var(--radius-pill);
+	background: var(--slate-600);
+	transition: background-color var(--duration-fast) var(--ease-standard);
+	padding: 2px;
+}
+.thumb {
+	display: block;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: var(--white);
+	transition: transform var(--duration-fast) var(--ease-standard);
+}
+.toggle input:checked + .track {
+	background: var(--accent);
+}
+.toggle input:checked + .track .thumb {
+	transform: translateX(14px);
+}
+.toggle input:focus-visible + .track {
+	box-shadow: var(--shadow-focus);
+}
+
+.rowActions {
+	display: flex;
+	gap: var(--space-1);
+}
+.iconBtn {
+	height: 26px;
+	padding: 0 var(--space-2);
+	border-radius: var(--radius-sm);
+	font-size: var(--text-xs);
+	color: var(--text-tertiary);
+}
+.iconBtn:hover {
+	color: var(--text-primary);
+	background: var(--bg-hover);
+}
+.danger:hover {
+	color: var(--status-error);
+	background: var(--status-error-bg);
+}
+
+@media (max-width: 720px) {
+	.rowActions {
+		display: none;
+	}
+	.weight {
+		min-width: auto;
+	}
+	.weightBarTrack {
+		display: none;
+	}
+}

@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import { buildRequestAuth } from '../auth/build-request.js';
+import {
+	applyTrafficLimits,
+	clampTotalRequests,
+	computeTotalRequests,
+	getRequestBounds,
+	validateRunConfig,
+} from '../safety/validation.js';
+import type { RunConfig } from '../types.js';
+
+const baseConfig: RunConfig = {
+	endpoints: [
+		{
+			id: '1',
+			name: 'Campaigns',
+			url: 'https://app.iterable.com/api/campaigns',
+			method: 'GET',
+			headers: [],
+			weight: 1,
+			enabled: true,
+			validation: { status: 'valid', issues: [] },
+		},
+	],
+	traffic: {
+		durationSeconds: 60,
+		totalRequests: 5,
+		maxInFlight: 5,
+		timeoutMs: 30_000,
+		jitter: 0.1,
+	},
+	iterableClient: 'rum-load-lab',
+};
+
+describe('validation', () => {
+	it('requires iterable session', () => {
+		const issues = validateRunConfig(
+			baseConfig,
+			{ allowedHostnames: ['app.iterable.com'], maxRequestsPerHour: 500 },
+			{ iterableSession: '', xsrfToken: 'token-abc' },
+		);
+		expect(issues.some((issue) => issue.path.includes('iterableSession'))).toBe(true);
+	});
+
+	it('enforces https urls', () => {
+		const issues = validateRunConfig(
+			{
+				...baseConfig,
+				endpoints: [
+					{
+						...baseConfig.endpoints[0]!,
+						url: 'http://app.iterable.com/api/campaigns',
+					},
+				],
+			},
+			{ allowedHostnames: ['app.iterable.com'], maxRequestsPerHour: 500 },
+		);
+		expect(issues.some((issue) => issue.message.includes('HTTPS'))).toBe(true);
+	});
+
+	it('rejects totals above duration-based cap', () => {
+		const issues = validateRunConfig(
+			{
+				...baseConfig,
+				traffic: { ...baseConfig.traffic, durationSeconds: 300, totalRequests: 100 },
+			},
+			{ allowedHostnames: ['app.iterable.com'], maxRequestsPerHour: 500 },
+		);
+		expect(issues.some((issue) => issue.path === 'traffic.totalRequests')).toBe(true);
+	});
+
+	it('rejects Iterable-Client on endpoint headers', () => {
+		const issues = validateRunConfig(
+			{
+				...baseConfig,
+				endpoints: [
+					{
+						...baseConfig.endpoints[0]!,
+						headers: [{ id: 'h1', name: 'Iterable-Client', value: 'custom' }],
+					},
+				],
+			},
+			{ allowedHostnames: ['app.iterable.com'], maxRequestsPerHour: 500 },
+		);
+		expect(issues.some((issue) => issue.message.includes('managed globally'))).toBe(true);
+	});
+});
+
+describe('request bounds', () => {
+	it('scales max total with duration', () => {
+		expect(getRequestBounds(300, 500)).toEqual({ minTotal: 1, maxTotal: 41 });
+		expect(getRequestBounds(3600, 500)).toEqual({ minTotal: 1, maxTotal: 500 });
+	});
+
+	it('clamps totals to bounds', () => {
+		expect(clampTotalRequests(100, 300, 500)).toBe(41);
+		expect(
+			applyTrafficLimits({ ...baseConfig.traffic, totalRequests: 100 }, 500).totalRequests,
+		).toBe(8);
+	});
+
+	it('uses explicit total for scheduling', () => {
+		expect(computeTotalRequests(baseConfig.traffic, 500)).toBe(5);
+	});
+});
+
+describe('auth', () => {
+	it('builds cookie and xsrf header values', () => {
+		const auth = buildRequestAuth(
+			{ iterableSession: 'session-abc', xsrfToken: 'xsrf-abc' },
+			baseConfig.endpoints[0]!,
+		);
+		expect(auth.cookie).toContain('ITERABLE_SESSION=session-abc');
+		expect(auth.cookie).toContain('XSRF-TOKEN=xsrf-abc');
+		expect(auth.xsrfToken).toBe('xsrf-abc');
+	});
+});

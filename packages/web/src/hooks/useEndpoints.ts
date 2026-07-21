@@ -1,0 +1,102 @@
+import { useMemo, useState } from 'react';
+import type { EndpointConfig, ValidationIssue } from '../types/domain';
+
+function createId(): string {
+	return crypto.randomUUID();
+}
+
+export function createEndpoint(): EndpointConfig {
+	return {
+		id: createId(),
+		name: 'New endpoint',
+		url: '',
+		method: 'POST',
+		body: '{\n  \n}',
+		headers: [],
+		weight: 1,
+		enabled: true,
+		validation: { status: 'invalid', issues: [] },
+	};
+}
+
+function validateEndpoint(endpoint: EndpointConfig): ValidationIssue[] {
+	const issues: ValidationIssue[] = [];
+	if (!endpoint.name.trim()) {
+		issues.push({ path: 'name', message: 'Name is required', severity: 'error' });
+	}
+	if (!endpoint.url.trim()) {
+		issues.push({ path: 'url', message: 'URL is required', severity: 'error' });
+	} else if (!endpoint.url.startsWith('https://')) {
+		issues.push({ path: 'url', message: 'URL must use HTTPS', severity: 'error' });
+	}
+	if (endpoint.method !== 'GET' && endpoint.body?.trim()) {
+		try {
+			JSON.parse(endpoint.body);
+		} catch {
+			issues.push({ path: 'body', message: 'Body must be valid JSON', severity: 'error' });
+		}
+	}
+	return issues;
+}
+
+export function useEndpoints() {
+	const [endpoints, setEndpoints] = useState<EndpointConfig[]>([]);
+	const [editingId, setEditingId] = useState<string | null>(null);
+
+	const issues = useMemo(
+		() => endpoints.flatMap((endpoint) => validateEndpoint(endpoint)),
+		[endpoints],
+	);
+
+	const weightPercents = useMemo(() => {
+		const enabled = endpoints.filter((endpoint) => endpoint.enabled);
+		const total = enabled.reduce((sum, endpoint) => sum + endpoint.weight, 0);
+		return Object.fromEntries(
+			enabled.map((endpoint) => [endpoint.id, total ? (endpoint.weight / total) * 100 : 0]),
+		);
+	}, [endpoints]);
+
+	return {
+		endpoints,
+		editingId,
+		issues,
+		weightPercents,
+		setEditingId,
+		addEndpoint: () => {
+			const endpoint = createEndpoint();
+			setEndpoints((prev) => [...prev, endpoint]);
+			setEditingId(endpoint.id);
+		},
+		saveEndpoint: (endpoint: EndpointConfig) => {
+			setEndpoints((prev) => {
+				const exists = prev.some((item) => item.id === endpoint.id);
+				return exists
+					? prev.map((item) => (item.id === endpoint.id ? endpoint : item))
+					: [...prev, endpoint];
+			});
+			setEditingId(null);
+		},
+		duplicateEndpoint: (id: string) => {
+			const source = endpoints.find((endpoint) => endpoint.id === id);
+			if (!source) return;
+			const copy = { ...source, id: createId(), name: `${source.name} copy` };
+			setEndpoints((prev) => [...prev, copy]);
+		},
+		deleteEndpoint: (id: string) => {
+			setEndpoints((prev) => prev.filter((endpoint) => endpoint.id !== id));
+		},
+		toggleEnabled: (id: string, enabled: boolean) => {
+			setEndpoints((prev) =>
+				prev.map((endpoint) => (endpoint.id === id ? { ...endpoint, enabled } : endpoint)),
+			);
+		},
+		reorder: (fromIndex: number, toIndex: number) => {
+			setEndpoints((prev) => {
+				const next = [...prev];
+				const [item] = next.splice(fromIndex, 1);
+				next.splice(toIndex, 0, item);
+				return next;
+			});
+		},
+	};
+}

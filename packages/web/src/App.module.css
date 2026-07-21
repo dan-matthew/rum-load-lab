@@ -1,0 +1,36 @@
+.app {
+	max-width: 1120px;
+	margin: 0 auto;
+	padding: var(--space-6) var(--space-4) var(--space-8);
+	display: grid;
+	gap: var(--space-5);
+}
+
+.header,
+.main {
+	display: grid;
+	gap: var(--space-5);
+}
+
+.eyebrow {
+	margin: 0;
+	color: var(--text-tertiary);
+	font-size: var(--text-xs);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+}
+
+.subtitle {
+	margin: var(--space-2) 0 0;
+	color: var(--text-secondary);
+}
+
+.sessionButton {
+	align-self: start;
+	background: var(--bg-surface-raised);
+	border: 1px solid var(--border-default);
+	border-radius: var(--radius-md);
+	color: var(--text-primary);
+	padding: var(--space-2) var(--space-3);
+	cursor: pointer;
+}

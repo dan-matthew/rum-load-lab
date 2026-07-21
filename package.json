@@ -1,0 +1,36 @@
+{
+	"name": "rum-load-lab",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Internal traffic simulation tool for authorized Iterable endpoints",
+	"license": "MIT",
+	"type": "module",
+	"packageManager": "npm@11.16.0",
+	"engines": {
+		"node": ">=24.0.0"
+	},
+	"workspaces": [
+		"packages/*"
+	],
+	"scripts": {
+		"build": "turbo build",
+		"dev": "turbo dev",
+		"start": "node scripts/start.mjs",
+		"test": "turbo test",
+		"lint": "turbo lint",
+		"typecheck": "turbo typecheck",
+		"format": "prettier --write .",
+		"format:check": "prettier --check .",
+		"secret-scan": "node scripts/secret-scan.mjs"
+	},
+	"devDependencies": {
+		"@eslint/js": "^10.0.0",
+		"@types/node": "^24.0.0",
+		"eslint": "^10.0.0",
+		"open": "^10.1.0",
+		"prettier": "^3.3.0",
+		"turbo": "^2.0.0",
+		"typescript": "^5.9.3",
+		"typescript-eslint": "^8.0.0"
+	}
+}

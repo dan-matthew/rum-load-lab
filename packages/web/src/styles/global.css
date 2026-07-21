@@ -1,0 +1,189 @@
+/**
+ * RUM Load Lab — Global / base styles
+ * Import order in main.tsx: tokens.css → global.css → App.
+ */
+
+@import './tokens.css';
+
+/* ------------------------------- reset ---------------------------------- */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+* {
+	margin: 0;
+}
+
+html,
+body,
+#root {
+	height: 100%;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+body {
+	font-family: var(--font-sans);
+	font-size: var(--text-md);
+	line-height: var(--leading-normal);
+	color: var(--text-primary);
+	background-color: var(--bg-app);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
+	text-rendering: optimizeLegibility;
+}
+
+/* Subtle top-lit ambient gradient — keeps the app from feeling flat/generic */
+body::before {
+	content: '';
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+	background: radial-gradient(1200px 600px at 50% -10%, rgba(91, 110, 245, 0.06), transparent 60%);
+	z-index: -1;
+}
+
+img,
+svg,
+canvas {
+	display: block;
+	max-width: 100%;
+}
+
+input,
+button,
+textarea,
+select {
+	font: inherit;
+	color: inherit;
+}
+
+button {
+	cursor: pointer;
+	background: none;
+	border: none;
+}
+
+a {
+	color: var(--accent);
+	text-decoration: none;
+}
+a:hover {
+	color: var(--accent-hover);
+	text-decoration: underline;
+}
+
+code,
+kbd,
+samp,
+pre {
+	font-family: var(--font-mono);
+	font-size: 0.9em;
+}
+
+/* ---------------------------- focus states ------------------------------ */
+:focus {
+	outline: none;
+}
+
+:focus-visible {
+	outline: var(--focus-ring-width) solid var(--accent);
+	outline-offset: 2px;
+	border-radius: var(--radius-xs);
+}
+
+/* ----------------------------- scrollbars ------------------------------- */
+* {
+	scrollbar-width: thin;
+	scrollbar-color: var(--slate-600) transparent;
+}
+*::-webkit-scrollbar {
+	width: 10px;
+	height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+	background: var(--slate-600);
+	border-radius: var(--radius-pill);
+	border: 2px solid transparent;
+	background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+	background: var(--slate-500);
+	background-clip: content-box;
+}
+
+/* -------------------------- typography helpers -------------------------- */
+.eyebrow {
+	font-size: var(--text-2xs);
+	font-weight: var(--weight-semibold);
+	letter-spacing: var(--tracking-caps);
+	text-transform: uppercase;
+	color: var(--text-tertiary);
+}
+
+.numeric {
+	font-variant-numeric: tabular-nums;
+	font-feature-settings: 'tnum';
+}
+
+.mono {
+	font-family: var(--font-mono);
+}
+
+/* ------------------------------ a11y ------------------------------------ */
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.skip-link {
+	position: absolute;
+	left: var(--space-4);
+	top: -48px;
+	z-index: var(--z-toast);
+	padding: var(--space-2) var(--space-4);
+	background: var(--accent);
+	color: var(--text-on-accent);
+	border-radius: var(--radius-sm);
+	transition: top var(--duration-fast) var(--ease-out);
+}
+.skip-link:focus {
+	top: var(--space-4);
+}
+
+/* Dim and block interaction with page content behind modals */
+body:has([data-modal-open='true']) .appShell {
+	opacity: 0.4;
+	filter: blur(2px);
+	pointer-events: none;
+	user-select: none;
+}
+
+/* --------------------------- reduced motion ----------------------------- */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.001ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.001ms !important;
+		scroll-behavior: auto !important;
+	}
+
+	body:has([data-modal-open='true']) .appShell {
+		filter: none;
+	}
+}

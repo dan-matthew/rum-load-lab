@@ -1,0 +1,21 @@
+.section {
+	display: grid;
+	gap: var(--space-4);
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3);
+}
+
+.header h2 {
+	margin: 0;
+	font-size: var(--text-lg);
+}
+
+.list {
+	display: grid;
+	gap: var(--space-3);
+}
