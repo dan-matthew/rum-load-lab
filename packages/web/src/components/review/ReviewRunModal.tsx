@@ -1,4 +1,4 @@
-import { ITERABLE_CLIENT_HEADER, isIterableClientHeader } from '@rum-load-lab/shared';
+import { ITERABLE_CLIENT_HEADER } from '@rum-load-lab/shared';
 import { Button } from '../common/Button';
 import { impliedRequestsPerHour } from '../../lib/traffic-bounds';
 import type { ReviewRunModalProps } from '../../types/props';
