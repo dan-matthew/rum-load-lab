@@ -1,5 +1,8 @@
 # RUM Load Lab
 
+<img width="3456" height="3052" alt="image" src="https://github.com/user-attachments/assets/ed7aed6f-7c84-43b1-bb47-243e412ca691" />
+
+
 RUM Load Lab is a locally run internal tool for generating controlled, low-volume traffic against **authorized** Iterable HTTPS endpoints. It approximates multiple users interacting with different parts of the application at the same time.
 
 > **Warning:** You must have authorization to test every configured endpoint. Do not use this tool against third-party or unauthorized systems.
