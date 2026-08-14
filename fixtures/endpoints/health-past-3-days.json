@@ -67,14 +67,14 @@
     }
   },
   {
-    "name": "Health PAST_3_DAYS · timeseries (2)",
-    "url": "https://boss.prd-itbl.co/analyticsv2/aggregate-highlevel-metrics-sc?timeFilter=PAST_3_DAYS&requestedDuration=P3D&callType=timeseries",
+    "name": "Health PAST_3_DAYS · previous",
+    "url": "https://boss.prd-itbl.co/analyticsv2/aggregate-highlevel-metrics-sc?timeFilter=PAST_3_DAYS&requestedDuration=P3D&callType=previous",
     "method": "POST",
     "weight": 1,
     "enabled": true,
     "body": {
-      "startTime": "2026-08-10T04:00:00.000Z",
-      "endTime": "2026-08-14T03:59:59.999Z",
+      "startTime": "2026-08-07T04:00:00.000Z",
+      "endTime": "2026-08-10T03:59:59.999Z",
       "mediums": [
         "Email",
         "InApp",
@@ -87,9 +87,24 @@
       "highLevelMetrics": [
         {
           "enumName": "TotalSent"
+        },
+        {
+          "enumName": "ClickRate"
+        },
+        {
+          "enumName": "DeliveryRate"
+        },
+        {
+          "enumName": "OpenRate"
+        },
+        {
+          "enumName": "BounceRate"
+        },
+        {
+          "enumName": "UnsubscribeRate"
         }
       ],
-      "timeseries": true
+      "timeseries": false
     }
   }
 ]
