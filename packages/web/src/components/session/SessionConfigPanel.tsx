@@ -41,14 +41,14 @@ export function SessionConfigPanel({
 					label="ITERABLE_SESSION"
 					value={credentials.iterableSession}
 					onChange={(value) => onChange({ ...credentials, iterableSession: value })}
-					hint="Sent as the ITERABLE_SESSION cookie on every request."
+					hint="Sent as the ITERABLE_SESSION cookie on every request. Optional when every enabled endpoint has account credential pairs."
 				/>
 				<MaskedField
 					id="xsrf-token"
 					label="Default X-XSRF-TOKEN"
 					value={credentials.xsrfToken}
 					onChange={(value) => onChange({ ...credentials, xsrfToken: value })}
-					hint="Also sent as the XSRF-TOKEN cookie unless an endpoint overrides it."
+					hint="Also sent as the XSRF-TOKEN cookie unless an endpoint uses account credential pairs."
 				/>
 			</div>
 			<div className={styles.lockedHeader}>

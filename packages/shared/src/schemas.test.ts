@@ -94,6 +94,29 @@ describe('EndpointConfigSchema', () => {
 		});
 		expect(result.success).toBe(true);
 	});
+
+	it('accepts credential pairs', () => {
+		const result = EndpointConfigSchema.safeParse({
+			...validEndpoint,
+			credentialPairs: [
+				{
+					id: 'pair-1',
+					label: 'Sandbox',
+					iterableSession: 'session-value',
+					xsrfToken: 'xsrf-value',
+				},
+			],
+		});
+		expect(result.success).toBe(true);
+	});
+
+	it('rejects incomplete credential pairs', () => {
+		const result = EndpointConfigSchema.safeParse({
+			...validEndpoint,
+			credentialPairs: [{ id: 'pair-1', iterableSession: 'session-value', xsrfToken: '' }],
+		});
+		expect(result.success).toBe(false);
+	});
 });
 
 describe('TrafficConfigSchema', () => {

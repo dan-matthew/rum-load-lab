@@ -4,6 +4,10 @@ import {
 	isIterableClientHeader,
 	validateIterableClientValue,
 } from '@rum-load-lab/shared';
+import {
+	endpointHasCredentialPairs,
+	isCompleteCredentialPair,
+} from '../auth/expand-credential-pairs.js';
 import type {
 	EndpointConfig,
 	RunConfig,
@@ -50,6 +54,39 @@ export function validateEndpointJsonBody(endpoint: EndpointConfig): ValidationIs
 	}
 }
 
+export function validateCredentialPairs(endpoint: EndpointConfig): ValidationIssue[] {
+	const pairs = endpoint.credentialPairs ?? [];
+	if (pairs.length === 0) return [];
+
+	const issues: ValidationIssue[] = [];
+	for (const [index, pair] of pairs.entries()) {
+		if (!pair.iterableSession.trim()) {
+			issues.push({
+				path: `credentialPairs.${index}.iterableSession`,
+				message: 'Iterable session is required for each account pair',
+				severity: 'error',
+			});
+		}
+		if (!pair.xsrfToken.trim()) {
+			issues.push({
+				path: `credentialPairs.${index}.xsrfToken`,
+				message: 'XSRF token is required for each account pair',
+				severity: 'error',
+			});
+		}
+	}
+
+	if (!pairs.some(isCompleteCredentialPair)) {
+		issues.push({
+			path: 'credentialPairs',
+			message: 'Add at least one complete session + XSRF pair, or remove empty rows',
+			severity: 'error',
+		});
+	}
+
+	return issues;
+}
+
 export function validateRunConfig(
 	config: RunConfig,
 	options: { allowedHostnames: string[]; maxRequestsPerHour: number },
@@ -66,19 +103,22 @@ export function validateRunConfig(
 		});
 	}
 
-	if (credentials && !credentials.iterableSession.trim()) {
+	const needsGlobalSession = enabled.some((endpoint) => !endpointHasCredentialPairs(endpoint));
+	if (credentials && needsGlobalSession && !credentials.iterableSession.trim()) {
 		issues.push({
 			path: 'credentials.iterableSession',
-			message: 'Iterable session is required',
+			message:
+				'Iterable session is required unless every enabled endpoint has account credential pairs',
 			severity: 'error',
 		});
 	}
 
-	const needsDefaultXsrf = enabled.some((endpoint) => !endpoint.xsrfOverride?.trim());
+	const needsDefaultXsrf = enabled.some((endpoint) => !endpointHasCredentialPairs(endpoint));
 	if (credentials && needsDefaultXsrf && !credentials.xsrfToken.trim()) {
 		issues.push({
 			path: 'credentials.xsrfToken',
-			message: 'Default XSRF token is required unless every enabled endpoint has an override',
+			message:
+				'Default XSRF token is required unless every enabled endpoint has account credential pairs',
 			severity: 'error',
 		});
 	}
@@ -138,6 +178,12 @@ export function validateRunConfig(
 		);
 		issues.push(
 			...validateEndpointJsonBody(endpoint).map((issue) => ({
+				...issue,
+				path: `endpoints.${endpoint.id}.${issue.path}`,
+			})),
+		);
+		issues.push(
+			...validateCredentialPairs(endpoint).map((issue) => ({
 				...issue,
 				path: `endpoints.${endpoint.id}.${issue.path}`,
 			})),

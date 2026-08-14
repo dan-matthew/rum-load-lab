@@ -27,6 +27,15 @@ export interface HttpHeader {
 	value: string;
 }
 
+/** Per-account auth pair. Each pair expands into its own runnable endpoint. */
+export interface CredentialPair {
+	id: string;
+	/** Optional display label (e.g. org/project). */
+	label?: string;
+	iterableSession: string;
+	xsrfToken: string;
+}
+
 export type ValidationSeverity = 'error' | 'warning';
 
 export interface ValidationIssue {
@@ -48,8 +57,15 @@ export interface EndpointConfig {
 	method: HttpMethod;
 	/** Raw JSON string as authored in the editor. Empty/omitted for GET. */
 	body?: string;
-	/** Per-endpoint override of the session X-XSRF-TOKEN. */
+	/** Set when expanding credential pairs (not authored in the UI). */
 	xsrfOverride?: string;
+	/** Set when expanding credential pairs (not authored in the UI). */
+	iterableSessionOverride?: string;
+	/**
+	 * Account credential pairs. When non-empty, each complete pair becomes a
+	 * separate runnable endpoint (same URL/method/body, different auth).
+	 */
+	credentialPairs?: CredentialPair[];
 	headers: HttpHeader[];
 	/** Relative weight (integer). Weight % is derived across enabled endpoints. */
 	weight: number;

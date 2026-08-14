@@ -19,6 +19,9 @@ export function EndpointCard({
 	dragHandleProps,
 }: EndpointCardProps) {
 	const validation = validationBadge(endpoint.validation.status);
+	const accountCount = endpoint.credentialPairs?.filter(
+		(pair) => pair.iterableSession.trim() && pair.xsrfToken.trim(),
+	).length ?? 0;
 
 	return (
 		<div
@@ -55,6 +58,14 @@ export function EndpointCard({
 					</span>
 					<span className="numeric">{weightPercent}%</span>
 				</span>
+
+				{accountCount > 0 && (
+					<span title="Account credential pairs">
+						<Badge tone="neutral">
+							{accountCount} {accountCount === 1 ? 'account' : 'accounts'}
+						</Badge>
+					</span>
+				)}
 
 				{validation && (
 					<Badge tone={validation.tone} dot>

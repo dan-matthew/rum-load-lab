@@ -14,6 +14,15 @@ export const CustomHeaderSchema = z.object({
 
 export type CustomHeader = z.infer<typeof CustomHeaderSchema>;
 
+export const CredentialPairSchema = z.object({
+	id: z.string().min(1, 'Credential pair id is required'),
+	label: z.string().optional(),
+	iterableSession: z.string().min(1, 'Iterable session is required'),
+	xsrfToken: z.string().min(1, 'XSRF token is required'),
+});
+
+export type CredentialPair = z.infer<typeof CredentialPairSchema>;
+
 export const EndpointConfigSchema = z
 	.object({
 		id: z.string().min(1, 'Endpoint id is required'),
@@ -27,6 +36,7 @@ export const EndpointConfigSchema = z
 		method: HttpMethodSchema,
 		body: z.string().optional(),
 		xsrfTokenOverride: z.string().optional(),
+		credentialPairs: z.array(CredentialPairSchema).optional(),
 		customHeaders: z.array(CustomHeaderSchema).optional(),
 		weight: z.number().positive('Weight must be a positive number'),
 		enabled: z.boolean(),

@@ -34,6 +34,20 @@ describe('buildRequestAuth', () => {
 		expect(auth.cookie).toContain('XSRF-TOKEN=override-token');
 	});
 
+	it('uses endpoint session override when provided', () => {
+		const auth = buildRequestAuth(
+			{ iterableSession: 'default-session', xsrfToken: 'default-token' },
+			{
+				...endpoint,
+				iterableSessionOverride: 'pair-session',
+				xsrfOverride: 'pair-xsrf',
+			},
+		);
+
+		expect(auth.cookie).toBe('ITERABLE_SESSION=pair-session; XSRF-TOKEN=pair-xsrf');
+		expect(auth.xsrfToken).toBe('pair-xsrf');
+	});
+
 	it('throws when session is missing', () => {
 		expect(() => buildRequestAuth({ iterableSession: '', xsrfToken: 'token' }, endpoint)).toThrow(
 			/ITERABLE_SESSION/,

@@ -54,7 +54,11 @@ Configure in the UI:
 1. `ITERABLE_SESSION` — sent as cookie
 2. Default `X-XSRF-TOKEN` — sent as header and `XSRF-TOKEN` cookie
 
-Per-endpoint XSRF overrides are supported for multi-account scenarios.
+**Account credential pairs** (Advanced on an endpoint): add one or more
+`ITERABLE_SESSION` + `X-XSRF-TOKEN` pairs (optional label). At run start each
+pair expands into its own endpoint sharing the same URL/method/body, with
+weight split evenly. When every enabled endpoint has pairs, the global session
+credentials are optional.
 
 Obtain values from your authorized Iterable browser session (developer tools → application/cookies and network request headers). Never commit real values.
 

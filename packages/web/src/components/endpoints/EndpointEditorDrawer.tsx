@@ -3,7 +3,7 @@ import { isIterableClientHeader } from '@rum-load-lab/shared';
 import { Drawer } from '../common/Drawer';
 import { Button } from '../common/Button';
 import type { EndpointEditorDrawerProps } from '../../types/props';
-import type { EndpointConfig, HttpHeader, HttpMethod } from '../../types/domain';
+import type { CredentialPair, EndpointConfig, HttpHeader, HttpMethod } from '../../types/domain';
 import styles from './EndpointEditorDrawer.module.css';
 
 const METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
@@ -13,6 +13,10 @@ const uid = () =>
 	typeof crypto !== 'undefined' && 'randomUUID' in crypto
 		? crypto.randomUUID()
 		: Math.random().toString(36).slice(2);
+
+function blankPair(): CredentialPair {
+	return { id: uid(), label: '', iterableSession: '', xsrfToken: '' };
+}
 
 function blankEndpoint(): EndpointConfig {
 	return {
@@ -30,14 +34,13 @@ function blankEndpoint(): EndpointConfig {
 
 /**
  * Create/edit an endpoint. Progressive disclosure: name/URL/method are always
- * visible; body editor is hidden for GET; headers + XSRF override + weight live
- * under an "Advanced" section. Client-side validation gates Save but the server
- * remains the source of truth on submit.
+ * visible; body editor is hidden for GET; headers + credential pairs + weight
+ * live under an "Advanced" section. Client-side validation gates Save but the
+ * server remains the source of truth on submit.
  */
 export function EndpointEditorDrawer({
 	open,
 	endpoint,
-	defaultXsrfToken,
 	onSave,
 	onCancel,
 }: EndpointEditorDrawerProps) {
@@ -48,12 +51,15 @@ export function EndpointEditorDrawer({
 	useEffect(() => {
 		if (open) {
 			setDraft(endpoint ? structuredClone(endpoint) : blankEndpoint());
-			setAdvancedOpen(Boolean(endpoint?.headers.length || endpoint?.xsrfOverride));
+			setAdvancedOpen(
+				Boolean(endpoint?.headers.length || endpoint?.credentialPairs?.length),
+			);
 			setBodyError(undefined);
 		}
 	}, [open, endpoint]);
 
 	const showBody = !BODYLESS.includes(draft.method);
+	const hasPairs = Boolean(draft.credentialPairs?.length);
 
 	const errors = useMemo(() => validate(draft, showBody), [draft, showBody]);
 	const canSave = errors.length === 0 && !bodyError;
@@ -80,8 +86,17 @@ export function EndpointEditorDrawer({
 				return;
 			}
 		}
+		const pairs = (draft.credentialPairs ?? []).filter(
+			(pair) => pair.label?.trim() || pair.iterableSession.trim() || pair.xsrfToken.trim(),
+		);
 		const status: EndpointConfig['validation']['status'] = errors.length > 0 ? 'invalid' : 'valid';
-		onSave({ ...draft, validation: { status, issues: [] } });
+		onSave({
+			...draft,
+			xsrfOverride: undefined,
+			iterableSessionOverride: undefined,
+			credentialPairs: pairs.length ? pairs : undefined,
+			validation: { status, issues: [] },
+		});
 	};
 
 	return (
@@ -177,7 +192,7 @@ export function EndpointEditorDrawer({
 						<span className={styles.chevron} data-open={advancedOpen}>
 							›
 						</span>
-						Advanced — headers, XSRF override, weight
+						Advanced — headers, accounts, weight
 					</button>
 
 					{advancedOpen && (
@@ -187,16 +202,13 @@ export function EndpointEditorDrawer({
 								onChange={(headers) => set('headers', headers)}
 							/>
 
-							<label className={styles.field}>
-								<span className={styles.label}>XSRF token override</span>
-								<input
-									className={`${styles.input} mono`}
-									value={draft.xsrfOverride ?? ''}
-									placeholder={defaultXsrfToken ? 'Using session default' : 'X-XSRF-TOKEN'}
-									onChange={(e) => set('xsrfOverride', e.target.value || undefined)}
-								/>
-								<span className={styles.hint}>Leave blank to use the session default.</span>
-							</label>
+							<CredentialPairsEditor
+								pairs={draft.credentialPairs ?? []}
+								onChange={(credentialPairs) =>
+									set('credentialPairs', credentialPairs.length ? credentialPairs : undefined)
+								}
+							/>
+							{fieldError(errors, 'credentialPairs')}
 
 							<label className={styles.field}>
 								<span className={styles.label}>Traffic weight</span>
@@ -209,7 +221,8 @@ export function EndpointEditorDrawer({
 									onChange={(e) => set('weight', Math.max(0, Number(e.target.value) || 0))}
 								/>
 								<span className={styles.hint}>
-									Relative share of requests versus other enabled endpoints.
+									Relative share of requests versus other enabled endpoints
+									{hasPairs ? ' (split evenly across account pairs).' : '.'}
 								</span>
 							</label>
 						</div>
@@ -296,6 +309,84 @@ function HeadersEditor({
 	);
 }
 
+/* --------------------------- credential pairs --------------------------- */
+
+function CredentialPairsEditor({
+	pairs,
+	onChange,
+}: {
+	pairs: CredentialPair[];
+	onChange: (pairs: CredentialPair[]) => void;
+}) {
+	const update = (id: string, patch: Partial<CredentialPair>) =>
+		onChange(pairs.map((pair) => (pair.id === id ? { ...pair, ...patch } : pair)));
+
+	return (
+		<div className={styles.field}>
+			<span className={styles.label}>Account credential pairs</span>
+			<p className={styles.headerHint}>
+				Each session + XSRF pair becomes its own endpoint in the run (same URL/body, different
+				org/project). Optional labels show up in metrics as “Name · label”.
+			</p>
+			<div className={styles.pairs}>
+				{pairs.map((pair, index) => (
+					<div key={pair.id} className={styles.pairCard}>
+						<div className={styles.pairHeader}>
+							<span className={styles.pairTitle}>Account {index + 1}</span>
+							<button
+								type="button"
+								className={styles.removeBtn}
+								aria-label={`Remove account ${index + 1}`}
+								onClick={() => onChange(pairs.filter((item) => item.id !== pair.id))}
+							>
+								✕
+							</button>
+						</div>
+						<label className={styles.field}>
+							<span className={styles.label}>Label (optional)</span>
+							<input
+								className={styles.input}
+								value={pair.label ?? ''}
+								placeholder="e.g. Insider / BI-SANDBOX"
+								onChange={(e) => update(pair.id, { label: e.target.value })}
+							/>
+						</label>
+						<label className={styles.field}>
+							<span className={styles.label}>ITERABLE_SESSION</span>
+							<input
+								className={`${styles.input} mono`}
+								value={pair.iterableSession}
+								placeholder="Session cookie value"
+								autoComplete="off"
+								spellCheck={false}
+								onChange={(e) => update(pair.id, { iterableSession: e.target.value })}
+							/>
+						</label>
+						<label className={styles.field}>
+							<span className={styles.label}>X-XSRF-TOKEN</span>
+							<input
+								className={`${styles.input} mono`}
+								value={pair.xsrfToken}
+								placeholder="XSRF token"
+								autoComplete="off"
+								spellCheck={false}
+								onChange={(e) => update(pair.id, { xsrfToken: e.target.value })}
+							/>
+						</label>
+					</div>
+				))}
+				<button
+					type="button"
+					className={styles.link}
+					onClick={() => onChange([...pairs, blankPair()])}
+				>
+					+ Add account pair
+				</button>
+			</div>
+		</div>
+	);
+}
+
 /* ------------------------------ validation ------------------------------ */
 
 function validate(d: EndpointConfig, showBody: boolean): { path: string; message: string }[] {
@@ -319,6 +410,18 @@ function validate(d: EndpointConfig, showBody: boolean): { path: string; message
 			issues.push({ path: 'body', message: 'Body must be valid JSON.' });
 		}
 	}
+
+	const pairs = d.credentialPairs ?? [];
+	if (pairs.length > 0) {
+		const incomplete = pairs.some((pair) => !pair.iterableSession.trim() || !pair.xsrfToken.trim());
+		if (incomplete) {
+			issues.push({
+				path: 'credentialPairs',
+				message: 'Each account pair needs both ITERABLE_SESSION and X-XSRF-TOKEN.',
+			});
+		}
+	}
+
 	return issues;
 }
 

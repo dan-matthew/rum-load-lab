@@ -168,8 +168,6 @@ export interface EndpointEditorDrawerProps {
 	open: boolean;
 	/** null → creating a new endpoint. */
 	endpoint: EndpointConfig | null;
-	/** Session default, shown as placeholder in the XSRF override field. */
-	defaultXsrfToken: string;
 	onSave: (endpoint: EndpointConfig) => void;
 	onCancel: () => void;
 }

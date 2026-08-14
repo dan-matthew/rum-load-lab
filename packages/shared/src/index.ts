@@ -1,4 +1,5 @@
 export {
+	CredentialPairSchema,
 	CustomHeaderSchema,
 	EndpointConfigSchema,
 	GlobalCredentialsSchema,
@@ -7,6 +8,7 @@ export {
 	RunConfigurationSchema,
 	RunStartRequestSchema,
 	TrafficConfigSchema,
+	type CredentialPair,
 	type CustomHeader,
 	type EndpointConfig,
 	type GlobalCredentials,

@@ -185,7 +185,6 @@ export function App() {
 			<EndpointEditorDrawer
 				open={Boolean(endpointsApi.editingId)}
 				endpoint={editingEndpoint}
-				defaultXsrfToken={credentials.xsrfToken}
 				onSave={endpointsApi.saveEndpoint}
 				onCancel={() => endpointsApi.setEditingId(null)}
 			/>

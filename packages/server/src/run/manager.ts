@@ -1,4 +1,5 @@
 import type { AppEnv } from '../env.js';
+import { expandCredentialPairs } from '../auth/expand-credential-pairs.js';
 import { executeRequest } from './executor.js';
 import { MetricsCollector } from './metrics.js';
 import { buildRunReport } from './report.js';
@@ -79,16 +80,21 @@ export class RunManager {
 			throw new Error('A run is already in progress');
 		}
 
+		const expandedConfig: RunConfig = {
+			...config,
+			endpoints: expandCredentialPairs(config.endpoints),
+		};
+
 		const runId = crypto.randomUUID();
 		const abortController = new AbortController();
-		const metrics = new MetricsCollector(config.endpoints);
+		const metrics = new MetricsCollector(expandedConfig.endpoints);
 		const effectiveTraffic = validation.effectiveTraffic;
 		const clock = createRealClock();
 
 		const run: ActiveRun = {
 			id: runId,
 			status: 'starting',
-			config,
+			config: expandedConfig,
 			effectiveTraffic,
 			startedAt: clock.now(),
 			finishedAt: null,

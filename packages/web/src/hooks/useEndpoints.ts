@@ -36,6 +36,16 @@ function validateEndpoint(endpoint: EndpointConfig): ValidationIssue[] {
 			issues.push({ path: 'body', message: 'Body must be valid JSON', severity: 'error' });
 		}
 	}
+	const pairs = endpoint.credentialPairs ?? [];
+	if (
+		pairs.some((pair) => !pair.iterableSession.trim() || !pair.xsrfToken.trim())
+	) {
+		issues.push({
+			path: 'credentialPairs',
+			message: 'Each account pair needs both ITERABLE_SESSION and X-XSRF-TOKEN',
+			severity: 'error',
+		});
+	}
 	return issues;
 }
 
@@ -79,7 +89,15 @@ export function useEndpoints() {
 		duplicateEndpoint: (id: string) => {
 			const source = endpoints.find((endpoint) => endpoint.id === id);
 			if (!source) return;
-			const copy = { ...source, id: createId(), name: `${source.name} copy` };
+			const copy: EndpointConfig = {
+				...source,
+				id: createId(),
+				name: `${source.name} copy`,
+				credentialPairs: source.credentialPairs?.map((pair) => ({
+					...pair,
+					id: createId(),
+				})),
+			};
 			setEndpoints((prev) => [...prev, copy]);
 		},
 		deleteEndpoint: (id: string) => {

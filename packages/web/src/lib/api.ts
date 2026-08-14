@@ -55,6 +55,24 @@ export function toSharedRunConfig(config: RunConfig) {
 	return config;
 }
 
+function endpointHasCompletePairs(endpoint: EndpointConfig): boolean {
+	return Boolean(
+		endpoint.credentialPairs?.some(
+			(pair) => pair.iterableSession.trim() && pair.xsrfToken.trim(),
+		),
+	);
+}
+
+/** Global session OR every enabled endpoint carries its own account pairs. */
+export function hasRunnableCredentials(
+	credentialsConfigured: boolean,
+	endpoints: EndpointConfig[],
+): boolean {
+	if (credentialsConfigured) return true;
+	const enabled = endpoints.filter((endpoint) => endpoint.enabled);
+	return enabled.length > 0 && enabled.every(endpointHasCompletePairs);
+}
+
 export function deriveReadiness(args: {
 	credentialsConfigured: boolean;
 	endpoints: EndpointConfig[];
@@ -66,8 +84,10 @@ export function deriveReadiness(args: {
 	if (args.hasReport || args.runStatus === 'completed' || args.runStatus === 'cancelled') {
 		return 'completed';
 	}
-	if (!args.credentialsConfigured) return 'needs-credentials';
 	if (!args.endpoints.length) return 'needs-endpoints';
+	if (!hasRunnableCredentials(args.credentialsConfigured, args.endpoints)) {
+		return 'needs-credentials';
+	}
 	if (args.issues.some((issue) => issue.severity === 'error')) return 'invalid-config';
 	return 'ready';
 }

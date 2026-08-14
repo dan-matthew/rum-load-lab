@@ -33,13 +33,55 @@ const baseConfig: RunConfig = {
 };
 
 describe('validation', () => {
-	it('requires iterable session', () => {
+	it('requires iterable session unless endpoints use account pairs', () => {
 		const issues = validateRunConfig(
 			baseConfig,
 			{ allowedHostnames: ['app.iterable.com'], maxRequestsPerHour: 500 },
 			{ iterableSession: '', xsrfToken: 'token-abc' },
 		);
 		expect(issues.some((issue) => issue.path.includes('iterableSession'))).toBe(true);
+	});
+
+	it('allows empty global credentials when every enabled endpoint has pairs', () => {
+		const issues = validateRunConfig(
+			{
+				...baseConfig,
+				endpoints: [
+					{
+						...baseConfig.endpoints[0]!,
+						credentialPairs: [
+							{
+								id: 'a',
+								iterableSession: 'session-a',
+								xsrfToken: 'xsrf-a',
+							},
+						],
+					},
+				],
+			},
+			{ allowedHostnames: ['app.iterable.com'], maxRequestsPerHour: 500 },
+			{ iterableSession: '', xsrfToken: '' },
+		);
+		expect(issues.some((issue) => issue.path.includes('credentials'))).toBe(false);
+	});
+
+	it('rejects incomplete credential pairs', () => {
+		const issues = validateRunConfig(
+			{
+				...baseConfig,
+				endpoints: [
+					{
+						...baseConfig.endpoints[0]!,
+						credentialPairs: [
+							{ id: 'a', iterableSession: 'session-a', xsrfToken: '' },
+						],
+					},
+				],
+			},
+			{ allowedHostnames: ['app.iterable.com'], maxRequestsPerHour: 500 },
+			{ iterableSession: 'session', xsrfToken: 'xsrf' },
+		);
+		expect(issues.some((issue) => issue.path.includes('credentialPairs'))).toBe(true);
 	});
 
 	it('enforces https urls', () => {

@@ -19,6 +19,15 @@ export interface HttpHeader {
 	value: string;
 }
 
+/** Per-account auth pair. Each pair expands into its own runnable endpoint. */
+export interface CredentialPair {
+	id: string;
+	/** Optional display label (e.g. org/project). */
+	label?: string;
+	iterableSession: string;
+	xsrfToken: string;
+}
+
 export interface EndpointConfig {
 	id: string;
 	name: string;
@@ -26,6 +35,13 @@ export interface EndpointConfig {
 	method: HttpMethod;
 	body?: string;
 	xsrfOverride?: string;
+	/** Per-endpoint ITERABLE_SESSION; set when expanding credential pairs. */
+	iterableSessionOverride?: string;
+	/**
+	 * Account credential pairs. When non-empty, each complete pair becomes a
+	 * separate runnable endpoint (same URL/method/body, different auth).
+	 */
+	credentialPairs?: CredentialPair[];
 	headers: HttpHeader[];
 	weight: number;
 	enabled: boolean;

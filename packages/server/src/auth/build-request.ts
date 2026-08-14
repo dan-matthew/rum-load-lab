@@ -4,7 +4,7 @@ export function buildRequestAuth(
 	credentials: SessionCredentials,
 	endpoint: EndpointConfig,
 ): { cookie: string; xsrfToken: string } {
-	const session = credentials.iterableSession.trim();
+	const session = (endpoint.iterableSessionOverride ?? credentials.iterableSession).trim();
 	if (!session) {
 		throw new Error('Missing ITERABLE_SESSION credential');
 	}
