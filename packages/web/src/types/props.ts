@@ -140,6 +140,15 @@ export interface SessionConfigPanelProps {
 	isConfigured: boolean;
 }
 
+export interface ImportConfigPanelProps {
+	endpointCount: number;
+	credentialPairCount: number;
+	onImportEndpoints: (text: string) => { ok: true; summary: string } | { ok: false; error: string };
+	onImportCredentials: (
+		text: string,
+	) => { ok: true; summary: string } | { ok: false; error: string };
+}
+
 /* ------------------------------ endpoints ------------------------------- */
 
 export interface EndpointListProps {

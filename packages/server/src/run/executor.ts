@@ -14,6 +14,9 @@ import type {
 } from '../types.js';
 import { statusClassFromCode } from './metrics.js';
 
+/** Cap captured bodies so large analytics payloads don't blow memory / SSE. */
+export const MAX_RESPONSE_BODY_CHARS = 64_000;
+
 export interface ExecuteRequestOptions {
 	endpoint: EndpointConfig;
 	credentials: SessionCredentials;
@@ -32,6 +35,17 @@ export interface ExecuteRequestResult {
 
 function defaultNow(): number {
 	return Date.now();
+}
+
+function captureBody(raw: string): { responseBody: string; responseBodyTruncated?: boolean } {
+	const redacted = redactSecrets(raw);
+	if (redacted.length <= MAX_RESPONSE_BODY_CHARS) {
+		return { responseBody: redacted };
+	}
+	return {
+		responseBody: `${redacted.slice(0, MAX_RESPONSE_BODY_CHARS)}\n…[truncated]`,
+		responseBodyTruncated: true,
+	};
 }
 
 export async function executeRequest(
@@ -53,6 +67,8 @@ export async function executeRequest(
 	let statusCode: number | null = null;
 	let statusClass: HttpStatusClass = 'error';
 	let errorMessage: string | undefined;
+	let responseBody: string | undefined;
+	let responseBodyTruncated: boolean | undefined;
 
 	try {
 		const urlIssues = validateUrl(endpoint.url, allowedHostnames);
@@ -72,7 +88,10 @@ export async function executeRequest(
 		headers.set('X-XSRF-TOKEN', auth.xsrfToken);
 
 		const controller = new AbortController();
-		const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+		// timeoutMs <= 0 means "no client-side deadline" — some analytics queries
+		// legitimately run for minutes and we'd rather record the real latency.
+		const timeoutId =
+			timeoutMs > 0 ? setTimeout(() => controller.abort(), timeoutMs) : undefined;
 
 		const abortListener = () => controller.abort();
 		signal?.addEventListener('abort', abortListener, { once: true });
@@ -95,6 +114,7 @@ export async function executeRequest(
 			let currentUrl = endpoint.url;
 			let redirectCount = 0;
 			const maxRedirects = 5;
+			let finalResponse: Response | null = null;
 
 			while (redirectCount <= maxRedirects) {
 				const response = await fetchImpl(currentUrl, init);
@@ -102,11 +122,13 @@ export async function executeRequest(
 				statusClass = statusClassFromCode(statusCode);
 
 				if (statusCode < 300 || statusCode >= 400) {
+					finalResponse = response;
 					break;
 				}
 
 				const location = response.headers.get('location');
 				if (!location) {
+					finalResponse = response;
 					break;
 				}
 
@@ -121,8 +143,17 @@ export async function executeRequest(
 				currentUrl = nextUrl.toString();
 				redirectCount += 1;
 			}
+
+			if (finalResponse) {
+				const raw = await finalResponse.text();
+				if (raw.length > 0) {
+					const captured = captureBody(raw);
+					responseBody = captured.responseBody;
+					responseBodyTruncated = captured.responseBodyTruncated;
+				}
+			}
 		} finally {
-			clearTimeout(timeoutId);
+			if (timeoutId !== undefined) clearTimeout(timeoutId);
 			signal?.removeEventListener('abort', abortListener);
 		}
 	} catch (error) {
@@ -145,6 +176,8 @@ export async function executeRequest(
 		statusCode,
 		statusClass,
 		...(errorMessage ? { errorMessage } : {}),
+		...(responseBody !== undefined ? { responseBody } : {}),
+		...(responseBodyTruncated ? { responseBodyTruncated: true } : {}),
 	};
 
 	return { result };

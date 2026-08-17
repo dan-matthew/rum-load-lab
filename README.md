@@ -41,7 +41,7 @@ Production URL: `http://127.0.0.1:3747`
 
 - Localhost binding by default (`HOST=127.0.0.1`)
 - HTTPS targets only
-- Hostname allowlist (default `app.iterable.com`)
+- Hostname allowlist (default `app.iterable.com,boss.prd-itbl.co`)
 - Server-enforced combined rate cap (default 500 req/hr via `MAX_REQUESTS_PER_HOUR`)
 - Max 5 in-flight requests
 - Protected headers (`Cookie`, `Host`, `X-XSRF-TOKEN`, etc.) cannot be overridden from the UI
@@ -59,6 +59,12 @@ Configure in the UI:
 pair expands into its own endpoint sharing the same URL/method/body, with
 weight split evenly. When every enabled endpoint has pairs, the global session
 credentials are optional.
+
+**Import JSON** (workspace Import panel):
+
+1. Endpoints file — array of `{ name, url, method, body?, weight?, enabled? }`
+2. Credentials file — array of `{ label?, iterableSession, xsrfToken }` (harvest
+   `sessions.json` works). Pairs attach to every loaded endpoint.
 
 Obtain values from your authorized Iterable browser session (developer tools → application/cookies and network request headers). Never commit real values.
 
@@ -78,7 +84,7 @@ See `.env.example`:
 | `PORT`                  | `3747`             | Server port               |
 | `HOST`                  | `127.0.0.1`        | Bind address              |
 | `MAX_REQUESTS_PER_HOUR` | `500`              | Hard combined rate cap    |
-| `ALLOWED_HOSTNAMES`     | `app.iterable.com` | Comma-separated allowlist |
+| `ALLOWED_HOSTNAMES`     | `app.iterable.com,boss.prd-itbl.co` | Comma-separated allowlist |
 
 ## Testing
 

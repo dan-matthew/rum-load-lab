@@ -154,4 +154,40 @@ describe('executeRequest', () => {
 		expect(result.statusCode).toBe(200);
 		expect(result.statusClass).toBe('2xx');
 	});
+
+	it('captures success and error response bodies', async () => {
+		const server = await createMockHttpServer((req, res) => {
+			if (req.url?.includes('fail')) {
+				res.writeHead(500, { 'Content-Type': 'application/json' });
+				res.end('{"error":"boom"}');
+				return;
+			}
+			res.writeHead(200, { 'Content-Type': 'application/json' });
+			res.end('{"ok":true,"value":42}');
+		});
+
+		const ok = await executeRequest({
+			endpoint,
+			credentials,
+			iterableClient: 'rum-load-lab',
+			timeoutMs: 5000,
+			allowedHostnames: ['app.iterable.com'],
+			fetchImpl: createLocalFetch(server.baseUrl),
+		});
+
+		const fail = await executeRequest({
+			endpoint: { ...endpoint, url: 'https://app.iterable.com/api/fail' },
+			credentials,
+			iterableClient: 'rum-load-lab',
+			timeoutMs: 5000,
+			allowedHostnames: ['app.iterable.com'],
+			fetchImpl: createLocalFetch(server.baseUrl),
+		});
+
+		await server.close();
+
+		expect(ok.result.responseBody).toBe('{"ok":true,"value":42}');
+		expect(fail.result.statusCode).toBe(500);
+		expect(fail.result.responseBody).toBe('{"error":"boom"}');
+	});
 });

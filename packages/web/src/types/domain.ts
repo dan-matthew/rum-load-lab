@@ -83,6 +83,8 @@ export interface TrafficConfig {
 	timeoutMs: number;
 	/** 0–1 fractional jitter applied to inter-request delay. */
 	jitter: number;
+	/** When true, retry once on HTTP 500/502/503/504. On by default for smoke runs. */
+	retryTransient?: boolean;
 }
 
 export interface RunConfig {
@@ -93,10 +95,11 @@ export interface RunConfig {
 }
 
 export const TRAFFIC_LIMITS = {
-	durationSeconds: { min: 5, max: 3600, default: 3600 },
-	totalRequests: { min: 1, default: 300 },
+	durationSeconds: { min: 5, max: 3600, default: 500 },
+	totalRequests: { min: 1, default: 3 },
 	maxInFlight: { min: 1, max: 5, default: 5 },
-	timeoutMs: { min: 1000, max: 120000, default: 30000 },
+	/** `0` disables the client-side abort entirely. Boss analytics can run minutes. */
+	timeoutMs: { min: 0, max: 900000, default: 300000 },
 	jitter: { min: 0, max: 1, default: 0.15 },
 } as const;
 
@@ -118,6 +121,10 @@ export interface RequestResult {
 	statusCode: number | null; // null on network/timeout error
 	statusClass: HttpStatusClass;
 	errorMessage?: string;
+	/** Response body text (success or HTTP error). May be truncated. */
+	responseBody?: string;
+	/** True when responseBody was cut to the capture limit. */
+	responseBodyTruncated?: boolean;
 }
 
 /** Throttled aggregate snapshot emitted by the server (~1–2 Hz). */
@@ -165,6 +172,8 @@ export interface RunReport {
 	traffic: TrafficConfig;
 	endpoints: EndpointReportRow[];
 	totals: MetricsSnapshot;
+	/** Individual request outcomes (success + failure), including response bodies. */
+	requests?: RequestResult[];
 }
 
 export interface EndpointReportRow {

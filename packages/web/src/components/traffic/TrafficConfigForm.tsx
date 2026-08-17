@@ -3,6 +3,7 @@ import {
 	formatTrafficSummary,
 	getRequestBounds,
 } from '../../lib/traffic-bounds';
+import { TRAFFIC_LIMITS } from '../../types/domain';
 import type { TrafficConfigFormProps } from '../../types/props';
 import styles from './TrafficConfigForm.module.css';
 
@@ -79,13 +80,20 @@ export function TrafficConfigForm({ config, onChange, projection }: TrafficConfi
 						/>
 					</label>
 					<label>
-						<span>Request timeout (ms)</span>
+						<span>Request timeout (ms) — 0 disables</span>
 						<input
 							type="number"
-							min={1000}
+							min={0}
+							max={TRAFFIC_LIMITS.timeoutMs.max}
+							step={1000}
 							value={config.timeoutMs}
 							onChange={(event) => onChange({ ...config, timeoutMs: Number(event.target.value) })}
 						/>
+						<span className={styles.hint}>
+							{config.timeoutMs > 0
+								? `Aborts after ${(config.timeoutMs / 1000).toFixed(0)}s`
+								: 'No client-side timeout — requests run until the server responds'}
+						</span>
 					</label>
 					<label className={styles.checkbox}>
 						<input
@@ -95,7 +103,22 @@ export function TrafficConfigForm({ config, onChange, projection }: TrafficConfi
 						/>
 						<span>Enable timing jitter</span>
 					</label>
+					<label className={styles.checkbox}>
+						<input
+							type="checkbox"
+							checked={Boolean(config.retryTransient)}
+							onChange={(event) =>
+								onChange({ ...config, retryTransient: event.target.checked })
+							}
+						/>
+						<span>Retry once on 500 / 502 / 503 / 504</span>
+					</label>
 				</div>
+				{config.retryTransient && (
+					<p className={styles.hint}>
+						Both the failed attempt and the retry are recorded so flakiness stays visible.
+					</p>
+				)}
 			</details>
 		</section>
 	);

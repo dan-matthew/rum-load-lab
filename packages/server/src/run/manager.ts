@@ -36,6 +36,7 @@ interface ActiveRun {
 	abortController: AbortController;
 	report: RunReport | null;
 	metricsInterval: ReturnType<typeof setInterval> | null;
+	results: RequestResult[];
 }
 
 export class RunManager {
@@ -103,6 +104,7 @@ export class RunManager {
 			abortController,
 			report: null,
 			metricsInterval: null,
+			results: [],
 		};
 
 		this.activeRun = run;
@@ -176,21 +178,18 @@ export class RunManager {
 						return;
 					}
 
-					run.metrics.beginRequest();
-					this.emit(run, { type: 'metrics', data: this.snapshot(run) });
+					const first = await this.dispatchOne(run, endpoint, credentials);
 
-					const { result } = await executeRequest({
-						endpoint,
-						credentials,
-						iterableClient: run.config.iterableClient,
-						timeoutMs: run.effectiveTraffic.timeoutMs,
-						allowedHostnames: this.env.allowedHostnames,
-						signal: run.abortController.signal,
-					});
+					const shouldRetry =
+						Boolean(run.effectiveTraffic.retryTransient) &&
+						isTransientGatewayStatus(first.statusCode) &&
+						!run.abortController.signal.aborted;
 
-					run.metrics.endRequest(result);
-					this.emit(run, { type: 'result', data: result });
-					this.emit(run, { type: 'metrics', data: this.snapshot(run) });
+					if (shouldRetry) {
+						await this.dispatchOne(run, endpoint, credentials, {
+							asRetryAfter: first.statusCode,
+						});
+					}
 				},
 			});
 
@@ -219,11 +218,46 @@ export class RunManager {
 				endpoints: run.config.endpoints,
 				metrics: run.metrics,
 				totals,
+				requests: run.results,
 			});
 
 			this.emit(run, { type: 'metrics', data: totals });
 			this.emit(run, { type: 'done', data: { status: run.status, runId: run.id } });
 		}
+	}
+
+	private async dispatchOne(
+		run: ActiveRun,
+		endpoint: ActiveRun['config']['endpoints'][number],
+		credentials: SessionCredentials,
+		options?: { asRetryAfter?: number | null },
+	): Promise<RequestResult> {
+		run.metrics.beginRequest();
+		this.emit(run, { type: 'metrics', data: this.snapshot(run) });
+
+		const { result } = await executeRequest({
+			endpoint,
+			credentials,
+			iterableClient: run.config.iterableClient,
+			timeoutMs: run.effectiveTraffic.timeoutMs,
+			allowedHostnames: this.env.allowedHostnames,
+			signal: run.abortController.signal,
+		});
+
+		const tagged =
+			options?.asRetryAfter != null
+				? {
+						...result,
+						endpointName: `${result.endpointName} · retry`,
+					}
+				: result;
+
+		run.metrics.endRequest(tagged);
+		run.results.push(tagged);
+		this.emit(run, { type: 'result', data: tagged });
+		this.emit(run, { type: 'metrics', data: this.snapshot(run) });
+
+		return tagged;
 	}
 
 	private snapshot(run: ActiveRun): MetricsSnapshot {
@@ -259,6 +293,12 @@ export class RunValidationError extends Error {
 		super('Run configuration is invalid');
 		this.name = 'RunValidationError';
 	}
+}
+
+function isTransientGatewayStatus(statusCode: number | null): boolean {
+	return (
+		statusCode === 500 || statusCode === 502 || statusCode === 503 || statusCode === 504
+	);
 }
 
 export type { RequestResult, RunReport, MetricsSnapshot };

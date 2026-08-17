@@ -1,13 +1,13 @@
 [
   {
-    "name": "Health PAST_30_DAYS · table",
+    "name": "Health PAST_30_DAYS \u00b7 table",
     "url": "https://boss.prd-itbl.co/analyticsv2/aggregate-highlevel-metrics-sc?timeFilter=PAST_30_DAYS&requestedDuration=P31D&callType=table",
     "method": "POST",
     "weight": 1,
     "enabled": true,
     "body": {
-      "startTime": "2026-07-13T04:00:00.000Z",
-      "endTime": "2026-08-14T03:59:59.999Z",
+      "startTime": "2026-07-14T04:00:00.000Z",
+      "endTime": "2026-08-15T03:59:59.999Z",
       "mediums": [
         "Email",
         "InApp",
@@ -41,14 +41,14 @@
     }
   },
   {
-    "name": "Health PAST_30_DAYS · timeseries",
+    "name": "Health PAST_30_DAYS \u00b7 timeseries",
     "url": "https://boss.prd-itbl.co/analyticsv2/aggregate-highlevel-metrics-sc?timeFilter=PAST_30_DAYS&requestedDuration=P31D&callType=timeseries",
     "method": "POST",
     "weight": 1,
     "enabled": true,
     "body": {
-      "startTime": "2026-07-13T04:00:00.000Z",
-      "endTime": "2026-08-14T03:59:59.999Z",
+      "startTime": "2026-07-14T04:00:00.000Z",
+      "endTime": "2026-08-15T03:59:59.999Z",
       "mediums": [
         "Email",
         "InApp",
@@ -67,14 +67,14 @@
     }
   },
   {
-    "name": "Health PAST_30_DAYS · previous",
+    "name": "Health PAST_30_DAYS \u00b7 previous",
     "url": "https://boss.prd-itbl.co/analyticsv2/aggregate-highlevel-metrics-sc?timeFilter=PAST_30_DAYS&requestedDuration=P31D&callType=previous",
     "method": "POST",
     "weight": 1,
     "enabled": true,
     "body": {
-      "startTime": "2026-06-12T04:00:00.000Z",
-      "endTime": "2026-07-13T03:59:59.999Z",
+      "startTime": "2026-06-13T04:00:00.000Z",
+      "endTime": "2026-07-14T03:59:59.999Z",
       "mediums": [
         "Email",
         "InApp",

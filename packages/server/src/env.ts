@@ -7,7 +7,7 @@ const schema = z.object({
 	MAX_REQUESTS_PER_HOUR: z.coerce.number().positive().default(500),
 	ALLOWED_HOSTNAMES: z
 		.string()
-		.default('app.iterable.com')
+		.default('app.iterable.com,boss.prd-itbl.co')
 		.transform((value) =>
 			value
 				.split(',')

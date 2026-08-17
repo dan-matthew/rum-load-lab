@@ -27,17 +27,20 @@ const traffic: TrafficConfig = {
 describe('buildRunReport', () => {
 	it('generates endpoint rows and totals', () => {
 		const metrics = new MetricsCollector(endpoints);
-		metrics.beginRequest();
-		metrics.endRequest({
+		const result = {
 			id: 'r1',
 			endpointId: 'e1',
 			endpointName: 'Campaigns',
-			method: 'GET',
+			method: 'GET' as const,
 			timestamp: Date.now(),
 			latencyMs: 120,
 			statusCode: 200,
-			statusClass: '2xx',
-		});
+			statusClass: '2xx' as const,
+			responseBody: '{"ok":true}',
+		};
+
+		metrics.beginRequest();
+		metrics.endRequest(result);
 
 		const totals = metrics.snapshot({
 			status: 'completed',
@@ -56,6 +59,7 @@ describe('buildRunReport', () => {
 			endpoints,
 			metrics,
 			totals,
+			requests: [result],
 		});
 
 		expect(report.runId).toBe('run-1');
@@ -63,5 +67,7 @@ describe('buildRunReport', () => {
 		expect(report.endpoints[0]?.sent).toBe(1);
 		expect(report.endpoints[0]?.host).toBe('app.iterable.com');
 		expect(report.totals.sent).toBe(1);
+		expect(report.requests).toHaveLength(1);
+		expect(report.requests[0]?.responseBody).toBe('{"ok":true}');
 	});
 });

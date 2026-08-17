@@ -92,12 +92,11 @@ export function deriveReadiness(args: {
 	return 'ready';
 }
 
-import { defaultTotalForDuration } from './traffic-bounds';
-
 export const defaultTraffic: TrafficConfig = {
-	durationSeconds: 3600,
-	totalRequests: defaultTotalForDuration(3600),
+	durationSeconds: 500,
+	totalRequests: 3,
 	maxInFlight: 5,
-	timeoutMs: 30_000,
+	timeoutMs: 300_000,
 	jitter: 0.15,
+	retryTransient: true,
 };

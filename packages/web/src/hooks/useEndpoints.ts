@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import type { EndpointConfig, ValidationIssue } from '../types/domain';
+import type { CredentialPair, EndpointConfig, ValidationIssue } from '../types/domain';
+import { withCredentialPairs } from '../lib/import-config';
 
 function createId(): string {
 	return crypto.randomUUID();
@@ -115,6 +116,15 @@ export function useEndpoints() {
 				next.splice(toIndex, 0, item);
 				return next;
 			});
+		},
+		/** Replace the full endpoint list (e.g. JSON import). */
+		replaceEndpoints: (next: EndpointConfig[]) => {
+			setEndpoints(next);
+			setEditingId(null);
+		},
+		/** Attach the same account pairs to every endpoint. */
+		applyCredentialPairs: (pairs: CredentialPair[]) => {
+			setEndpoints((prev) => withCredentialPairs(prev, pairs));
 		},
 	};
 }

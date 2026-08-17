@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { PrimaryActionBar } from './components/PrimaryActionBar';
 import { EndpointList } from './components/endpoints/EndpointList';
 import { EndpointEditorDrawer } from './components/endpoints/EndpointEditorDrawer';
+import { ImportConfigPanel } from './components/import/ImportConfigPanel';
 import { SessionConfigPanel } from './components/session/SessionConfigPanel';
 import { TrafficConfigForm } from './components/traffic/TrafficConfigForm';
 import { ReviewRunModal } from './components/review/ReviewRunModal';
@@ -20,14 +21,26 @@ import {
 	validateConfiguration,
 } from './lib/api';
 import { exportReport } from './lib/export';
+import {
+	parseCredentialPairsJson,
+	parseEndpointsJson,
+	withCredentialPairs,
+} from './lib/import-config';
 import { formatTrafficSummary } from './lib/traffic-bounds';
-import type { RunConfig, RunReport, RunStatus, TrafficConfig } from './types/domain';
+import type {
+	CredentialPair,
+	RunConfig,
+	RunReport,
+	RunStatus,
+	TrafficConfig,
+} from './types/domain';
 import styles from './App.module.css';
 
 export function App() {
 	const { credentials, update: setCredentials, clear, isConfigured } = useSessionCredentials();
 	const { iterableClient, update: setIterableClient } = useIterableClient();
 	const endpointsApi = useEndpoints();
+	const [pendingCredentialPairs, setPendingCredentialPairs] = useState<CredentialPair[]>([]);
 	const [traffic, setTraffic] = useState<TrafficConfig>(defaultTraffic);
 	const [sessionOpen, setSessionOpen] = useState(false);
 	const [reviewOpen, setReviewOpen] = useState(false);
@@ -75,6 +88,57 @@ export function App() {
 
 	const editingEndpoint =
 		endpointsApi.endpoints.find((endpoint) => endpoint.id === endpointsApi.editingId) ?? null;
+
+	const credentialPairCount = Math.max(
+		pendingCredentialPairs.length,
+		...endpointsApi.endpoints.map(
+			(endpoint) =>
+				endpoint.credentialPairs?.filter(
+					(pair) => pair.iterableSession.trim() && pair.xsrfToken.trim(),
+				).length ?? 0,
+		),
+		0,
+	);
+
+	function handleImportEndpoints(text: string) {
+		const parsed = parseEndpointsJson(text);
+		if (!parsed.ok) return parsed;
+
+		const next =
+			pendingCredentialPairs.length > 0
+				? withCredentialPairs(parsed.value, pendingCredentialPairs)
+				: parsed.value;
+
+		endpointsApi.replaceEndpoints(next);
+		const warningText = parsed.warnings.length ? ` (${parsed.warnings.length} warning(s))` : '';
+		const pairNote =
+			pendingCredentialPairs.length > 0
+				? ` · attached ${pendingCredentialPairs.length} account pair(s)`
+				: '';
+		return {
+			ok: true as const,
+			summary: `Loaded ${next.length} endpoint(s)${pairNote}${warningText}`,
+		};
+	}
+
+	function handleImportCredentials(text: string) {
+		const parsed = parseCredentialPairsJson(text);
+		if (!parsed.ok) return parsed;
+
+		setPendingCredentialPairs(parsed.value);
+		if (endpointsApi.endpoints.length > 0) {
+			endpointsApi.applyCredentialPairs(parsed.value);
+		}
+		const warningText = parsed.warnings.length ? ` (${parsed.warnings.length} warning(s))` : '';
+		const attachNote =
+			endpointsApi.endpoints.length > 0
+				? ` · applied to ${endpointsApi.endpoints.length} endpoint(s)`
+				: ' · will attach when endpoints are imported';
+		return {
+			ok: true as const,
+			summary: `Loaded ${parsed.value.length} account pair(s)${attachNote}${warningText}`,
+		};
+	}
 
 	async function handleValidate() {
 		const result = await validateConfiguration(config, credentials);
@@ -146,6 +210,12 @@ export function App() {
 					/>
 				) : (
 					<>
+						<ImportConfigPanel
+							endpointCount={endpointsApi.endpoints.length}
+							credentialPairCount={credentialPairCount}
+							onImportEndpoints={handleImportEndpoints}
+							onImportCredentials={handleImportCredentials}
+						/>
 						<EndpointList
 							endpoints={endpointsApi.endpoints}
 							weightPercents={endpointsApi.weightPercents}

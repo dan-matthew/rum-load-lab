@@ -54,6 +54,8 @@ export interface TrafficConfig {
 	maxInFlight: number;
 	timeoutMs: number;
 	jitter: number;
+	/** When true, retry once on HTTP 500/502/503/504. Off by default on the wire; UI defaults on. */
+	retryTransient?: boolean;
 }
 
 export interface SessionCredentials {
@@ -83,6 +85,10 @@ export interface RequestResult {
 	statusCode: number | null;
 	statusClass: HttpStatusClass;
 	errorMessage?: string;
+	/** Response body text (success or HTTP error). May be truncated. */
+	responseBody?: string;
+	/** True when responseBody was cut to the capture limit. */
+	responseBodyTruncated?: boolean;
 }
 
 export interface LatencyStats {
@@ -138,6 +144,8 @@ export interface RunReport {
 	traffic: TrafficConfig;
 	endpoints: EndpointReportRow[];
 	totals: MetricsSnapshot;
+	/** Individual request outcomes (success + failure), including response bodies. */
+	requests: RequestResult[];
 }
 
 export interface ValidateRequestBody {
