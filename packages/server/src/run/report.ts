@@ -3,6 +3,7 @@ import type {
 	EndpointConfig,
 	EndpointReportRow,
 	MetricsSnapshot,
+	RequestResult,
 	RunReport,
 	RunStatus,
 	TrafficConfig,
@@ -18,6 +19,7 @@ export function buildRunReport(params: {
 	endpoints: EndpointConfig[];
 	metrics: MetricsCollector;
 	totals: MetricsSnapshot;
+	requests: RequestResult[];
 }): RunReport {
 	const endpointRows: EndpointReportRow[] = [];
 
@@ -54,6 +56,7 @@ export function buildRunReport(params: {
 		traffic: params.traffic,
 		endpoints: endpointRows,
 		totals: params.totals,
+		requests: params.requests,
 	};
 }
 

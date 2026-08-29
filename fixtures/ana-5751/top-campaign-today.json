@@ -1,0 +1,155 @@
+[
+	{
+		"name": "Control \u00b7 non-sc",
+		"slug": "control-today",
+		"role": "control",
+		"weight": 1,
+		"enabled": true,
+		"steps": [
+			{
+				"name": "top-campaign",
+				"url": "https://boss.prd-itbl.co/analyticsv2/top-campaign-for-metric?timeFilter=TODAY&requestedDuration=P0D&callType=top-campaign",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"metric": {
+						"enumName": "TotalEmailOpen"
+					},
+					"startTime": "2026-08-27T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"timeseries": false,
+					"campaignIds": []
+				},
+				"required": true
+			}
+		],
+		"prelude": {
+			"url": "https://boss.prd-itbl.co/analyticsv2/campaigns-for-metrics?timeFilter=TODAY&requestedDuration=P0D&callType=campaigns",
+			"method": "POST",
+			"body": {
+				"startTime": "2026-08-27T04:00:00.000Z",
+				"endTime": "2026-08-28T03:59:59.999Z",
+				"campaignFilters": {
+					"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+					"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+				},
+				"includeNoMetrics": false,
+				"customEvents": []
+			},
+			"select": "campaignId",
+			"assignTo": "campaignIds"
+		}
+	},
+	{
+		"name": "SC \u00b7 Time-first",
+		"slug": "time-first-today",
+		"role": "variant",
+		"weight": 1,
+		"enabled": true,
+		"steps": [
+			{
+				"name": "top-campaign",
+				"url": "https://boss.prd-itbl.co/analyticsv2/top-campaign-for-metric-sc-time-first?timeFilter=TODAY&requestedDuration=P0D&callType=top-campaign",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"metric": {
+						"enumName": "TotalEmailOpen"
+					},
+					"startTime": "2026-08-27T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"timeseries": false,
+					"campaignFilters": {
+						"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+						"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+					}
+				},
+				"required": true
+			}
+		]
+	},
+	{
+		"name": "SC \u00b7 Candidate prune",
+		"slug": "candidate-prune-today",
+		"role": "variant",
+		"weight": 1,
+		"enabled": true,
+		"steps": [
+			{
+				"name": "top-campaign",
+				"url": "https://boss.prd-itbl.co/analyticsv2/top-campaign-for-metric-sc-candidate-prune?timeFilter=TODAY&requestedDuration=P0D&callType=top-campaign",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"metric": {
+						"enumName": "TotalEmailOpen"
+					},
+					"startTime": "2026-08-27T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"timeseries": false,
+					"campaignFilters": {
+						"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+						"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+					}
+				},
+				"required": true
+			}
+		]
+	},
+	{
+		"name": "SC \u00b7 Grouped",
+		"slug": "grouped-today",
+		"role": "variant",
+		"weight": 1,
+		"enabled": true,
+		"steps": [
+			{
+				"name": "top-campaign",
+				"url": "https://boss.prd-itbl.co/analyticsv2/top-campaign-for-metric-sc-grouped?timeFilter=TODAY&requestedDuration=P0D&callType=top-campaign",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"metric": {
+						"enumName": "TotalEmailOpen"
+					},
+					"startTime": "2026-08-27T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"timeseries": false,
+					"campaignFilters": {
+						"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+						"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+					}
+				},
+				"required": true
+			}
+		]
+	},
+	{
+		"name": "SC \u00b7 Combined",
+		"slug": "combined-today",
+		"role": "variant",
+		"weight": 1,
+		"enabled": true,
+		"steps": [
+			{
+				"name": "top-campaign",
+				"url": "https://boss.prd-itbl.co/analyticsv2/top-campaign-for-metric-sc-combined?timeFilter=TODAY&requestedDuration=P0D&callType=top-campaign",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"metric": {
+						"enumName": "TotalEmailOpen"
+					},
+					"startTime": "2026-08-27T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"timeseries": false,
+					"campaignFilters": {
+						"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+						"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+					}
+				},
+				"required": true
+			}
+		]
+	}
+]

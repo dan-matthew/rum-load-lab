@@ -19,6 +19,37 @@ export interface HttpHeader {
 	value: string;
 }
 
+/** Per-account auth pair. Each pair expands into its own runnable endpoint. */
+export interface CredentialPair {
+	id: string;
+	/** Optional display label (e.g. org/project). */
+	label?: string;
+	iterableSession: string;
+	xsrfToken: string;
+}
+
+/** Prelude hop whose JSON response feeds the primary endpoint body. */
+export interface ChainConfig {
+	url: string;
+	method: HttpMethod;
+	body?: string;
+	/** Field (dotted path) collected from the prelude JSON (e.g. campaignId). */
+	select: string;
+	/** Body field on the primary request that receives the collected values. */
+	assignTo: string;
+}
+
+/** One request in an experiment scenario's concurrent fan-out. */
+export interface ScenarioStep {
+	/** Stable name used by selectors and persisted step metrics. */
+	name: string;
+	url: string;
+	method: HttpMethod;
+	body?: string;
+	/** Required by default. A required failure fails the whole arm sample. */
+	required?: boolean;
+}
+
 export interface EndpointConfig {
 	id: string;
 	name: string;
@@ -26,7 +57,25 @@ export interface EndpointConfig {
 	method: HttpMethod;
 	body?: string;
 	xsrfOverride?: string;
+	/** Per-endpoint ITERABLE_SESSION; set when expanding credential pairs. */
+	iterableSessionOverride?: string;
+	/**
+	 * Account credential pairs. When non-empty, each complete pair becomes a
+	 * separate runnable endpoint (same URL/method/body, different auth).
+	 */
+	credentialPairs?: CredentialPair[];
 	headers: HttpHeader[];
+	/**
+	 * Optional prelude request. Response values feed this endpoint; timed as one unit.
+	 */
+	chain?: ChainConfig;
+	/**
+	 * Experiment-only scenario prelude. It runs once, then its selected values
+	 * are assigned into every scenario step body before the concurrent fan-out.
+	 */
+	prelude?: ChainConfig;
+	/** Experiment-only named requests executed concurrently after `prelude`. */
+	steps?: ScenarioStep[];
 	weight: number;
 	enabled: boolean;
 	validation: EndpointValidation;
@@ -38,6 +87,8 @@ export interface TrafficConfig {
 	maxInFlight: number;
 	timeoutMs: number;
 	jitter: number;
+	/** When true, retry once on HTTP 500/502/503/504. Off by default on the wire; UI defaults on. */
+	retryTransient?: boolean;
 }
 
 export interface SessionCredentials {
@@ -53,7 +104,14 @@ export interface RunConfig {
 }
 
 export type RunStatus =
-	'idle' | 'starting' | 'running' | 'cancelling' | 'completed' | 'cancelled' | 'failed';
+	| 'idle'
+	| 'starting'
+	| 'running'
+	| 'paused'
+	| 'cancelling'
+	| 'completed'
+	| 'cancelled'
+	| 'failed';
 
 export type HttpStatusClass = '2xx' | '3xx' | '4xx' | '5xx' | 'error';
 
@@ -67,6 +125,10 @@ export interface RequestResult {
 	statusCode: number | null;
 	statusClass: HttpStatusClass;
 	errorMessage?: string;
+	/** Response body text (success or HTTP error). May be truncated. */
+	responseBody?: string;
+	/** True when responseBody was cut to the capture limit. */
+	responseBodyTruncated?: boolean;
 }
 
 export interface LatencyStats {
@@ -122,6 +184,8 @@ export interface RunReport {
 	traffic: TrafficConfig;
 	endpoints: EndpointReportRow[];
 	totals: MetricsSnapshot;
+	/** Individual request outcomes (success + failure), including response bodies. */
+	requests: RequestResult[];
 }
 
 export interface ValidateRequestBody {

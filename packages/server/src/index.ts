@@ -4,12 +4,27 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createApp } from './app.js';
 import { parseEnv } from './env.js';
+import { ExperimentManager } from './experiment/manager.js';
+import { openLabDatabase, SqliteUnavailableError } from './experiment/store.js';
 import { RunManager } from './run/manager.js';
 import { redactUnknown } from './safety/redact.js';
 
 const env = parseEnv();
 const runManager = new RunManager(env);
-const app = createApp({ env, runManager });
+const experimentManager = createExperimentManager();
+const app = createApp({ env, runManager, experimentManager });
+
+function createExperimentManager(): ExperimentManager | null {
+	try {
+		return new ExperimentManager(env, openLabDatabase(env.SQLITE_PATH));
+	} catch (error) {
+		if (error instanceof SqliteUnavailableError) {
+			console.warn(`Experiment sessions disabled: ${error.message}`);
+			return null;
+		}
+		throw error;
+	}
+}
 
 if (env.NODE_ENV === 'production') {
 	const webDist = path.resolve(fileURLToPath(new URL('../../web/dist', import.meta.url)));

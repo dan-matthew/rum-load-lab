@@ -1,0 +1,161 @@
+[
+	{
+		"name": "SC · Grouped",
+		"slug": "grouped-7d",
+		"role": "variant",
+		"weight": 1,
+		"enabled": true,
+		"steps": [
+			{
+				"name": "table",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-highlevel-metrics-sc-grouped?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=table",
+				"method": "POST",
+				"body": {
+					"mediums": [
+						"Email",
+						"InApp",
+						"SMS",
+						"Push",
+						"WebPush",
+						"Embedded",
+						"WhatsApp",
+						"RCS"
+					],
+					"campaignFilters": {
+						"states": [
+							"Running",
+							"Finished",
+							"Aborted",
+							"Recalled",
+							"Archived"
+						],
+						"mediums": [
+							"Email",
+							"InApp",
+							"SMS",
+							"Push",
+							"WebPush",
+							"Embedded",
+							"WhatsApp",
+							"RCS"
+						]
+					},
+					"startTime": "2026-08-20T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"highLevelMetrics": [
+						{
+							"enumName": "TotalSent"
+						},
+						{
+							"enumName": "ClickRate"
+						},
+						{
+							"enumName": "DeliveryRate"
+						},
+						{
+							"enumName": "OpenRate"
+						},
+						{
+							"enumName": "BounceRate"
+						},
+						{
+							"enumName": "UnsubscribeRate"
+						}
+					],
+					"timeseries": false
+				},
+				"required": true
+			},
+			{
+				"name": "timeseries",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-highlevel-metrics-sc-grouped?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=timeseries",
+				"method": "POST",
+				"body": {
+					"mediums": [
+						"Email",
+						"InApp",
+						"SMS",
+						"Push",
+						"WebPush",
+						"Embedded",
+						"WhatsApp",
+						"RCS"
+					],
+					"campaignFilters": {
+						"states": [
+							"Running",
+							"Finished",
+							"Aborted",
+							"Recalled",
+							"Archived"
+						],
+						"mediums": [
+							"Email",
+							"InApp",
+							"SMS",
+							"Push",
+							"WebPush",
+							"Embedded",
+							"WhatsApp",
+							"RCS"
+						]
+					},
+					"startTime": "2026-08-20T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"highLevelMetrics": [
+						{
+							"enumName": "TotalSent"
+						}
+					],
+					"timeseries": true
+				},
+				"required": true
+			},
+			{
+				"name": "previous",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-highlevel-metrics-sc-grouped?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=previous",
+				"method": "POST",
+				"body": {
+					"mediums": [
+						"Email",
+						"InApp",
+						"SMS",
+						"Push",
+						"WebPush",
+						"Embedded",
+						"WhatsApp",
+						"RCS"
+					],
+					"campaignFilters": {
+						"states": [
+							"Running",
+							"Finished",
+							"Aborted",
+							"Recalled",
+							"Archived"
+						],
+						"mediums": [
+							"Email",
+							"InApp",
+							"SMS",
+							"Push",
+							"WebPush",
+							"Embedded",
+							"WhatsApp",
+							"RCS"
+						]
+					},
+					"startTime": "2026-08-12T04:00:00.001Z",
+					"endTime": "2026-08-20T04:00:00.000Z",
+					"highLevelMetrics": [
+						{
+							"enumName": "TotalSent"
+						}
+					],
+					"timeseries": false
+				},
+				"required": true
+			}
+		]
+	}
+]

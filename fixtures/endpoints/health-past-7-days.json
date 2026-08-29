@@ -1,0 +1,110 @@
+[
+  {
+    "name": "Health PAST_7_DAYS \u00b7 table",
+    "url": "https://boss.prd-itbl.co/analyticsv2/aggregate-highlevel-metrics-sc?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=table",
+    "method": "POST",
+    "weight": 1,
+    "enabled": true,
+    "body": {
+      "startTime": "2026-08-07T04:00:00.000Z",
+      "endTime": "2026-08-15T03:59:59.999Z",
+      "mediums": [
+        "Email",
+        "InApp",
+        "SMS",
+        "Push",
+        "WebPush",
+        "Embedded",
+        "WhatsApp"
+      ],
+      "highLevelMetrics": [
+        {
+          "enumName": "TotalSent"
+        },
+        {
+          "enumName": "ClickRate"
+        },
+        {
+          "enumName": "DeliveryRate"
+        },
+        {
+          "enumName": "OpenRate"
+        },
+        {
+          "enumName": "BounceRate"
+        },
+        {
+          "enumName": "UnsubscribeRate"
+        }
+      ],
+      "timeseries": false
+    }
+  },
+  {
+    "name": "Health PAST_7_DAYS \u00b7 timeseries",
+    "url": "https://boss.prd-itbl.co/analyticsv2/aggregate-highlevel-metrics-sc?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=timeseries",
+    "method": "POST",
+    "weight": 1,
+    "enabled": true,
+    "body": {
+      "startTime": "2026-08-07T04:00:00.000Z",
+      "endTime": "2026-08-15T03:59:59.999Z",
+      "mediums": [
+        "Email",
+        "InApp",
+        "SMS",
+        "Push",
+        "WebPush",
+        "Embedded",
+        "WhatsApp"
+      ],
+      "highLevelMetrics": [
+        {
+          "enumName": "TotalSent"
+        }
+      ],
+      "timeseries": true
+    }
+  },
+  {
+    "name": "Health PAST_7_DAYS \u00b7 previous",
+    "url": "https://boss.prd-itbl.co/analyticsv2/aggregate-highlevel-metrics-sc?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=previous",
+    "method": "POST",
+    "weight": 1,
+    "enabled": true,
+    "body": {
+      "startTime": "2026-07-31T04:00:00.000Z",
+      "endTime": "2026-08-07T03:59:59.999Z",
+      "mediums": [
+        "Email",
+        "InApp",
+        "SMS",
+        "Push",
+        "WebPush",
+        "Embedded",
+        "WhatsApp"
+      ],
+      "highLevelMetrics": [
+        {
+          "enumName": "TotalSent"
+        },
+        {
+          "enumName": "ClickRate"
+        },
+        {
+          "enumName": "DeliveryRate"
+        },
+        {
+          "enumName": "OpenRate"
+        },
+        {
+          "enumName": "BounceRate"
+        },
+        {
+          "enumName": "UnsubscribeRate"
+        }
+      ],
+      "timeseries": false
+    }
+  }
+]

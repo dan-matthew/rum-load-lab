@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import type { EndpointConfig, ValidationIssue } from '../types/domain';
+import type { CredentialPair, EndpointConfig, ValidationIssue } from '../types/domain';
+import { withCredentialPairs } from '../lib/import-config';
 
 function createId(): string {
 	return crypto.randomUUID();
@@ -35,6 +36,32 @@ function validateEndpoint(endpoint: EndpointConfig): ValidationIssue[] {
 		} catch {
 			issues.push({ path: 'body', message: 'Body must be valid JSON', severity: 'error' });
 		}
+	}
+	if (endpoint.chain) {
+		if (!endpoint.chain.url.trim() || !endpoint.chain.url.startsWith('https://')) {
+			issues.push({
+				path: 'chain.url',
+				message: 'Chain prelude URL must use HTTPS',
+				severity: 'error',
+			});
+		}
+		if (!endpoint.chain.select.trim() || !endpoint.chain.assignTo.trim()) {
+			issues.push({
+				path: 'chain',
+				message: 'Chain select and assignTo fields are required',
+				severity: 'error',
+			});
+		}
+	}
+	const pairs = endpoint.credentialPairs ?? [];
+	if (
+		pairs.some((pair) => !pair.iterableSession.trim() || !pair.xsrfToken.trim())
+	) {
+		issues.push({
+			path: 'credentialPairs',
+			message: 'Each account pair needs both ITERABLE_SESSION and X-XSRF-TOKEN',
+			severity: 'error',
+		});
 	}
 	return issues;
 }
@@ -79,7 +106,15 @@ export function useEndpoints() {
 		duplicateEndpoint: (id: string) => {
 			const source = endpoints.find((endpoint) => endpoint.id === id);
 			if (!source) return;
-			const copy = { ...source, id: createId(), name: `${source.name} copy` };
+			const copy: EndpointConfig = {
+				...source,
+				id: createId(),
+				name: `${source.name} copy`,
+				credentialPairs: source.credentialPairs?.map((pair) => ({
+					...pair,
+					id: createId(),
+				})),
+			};
 			setEndpoints((prev) => [...prev, copy]);
 		},
 		deleteEndpoint: (id: string) => {
@@ -97,6 +132,15 @@ export function useEndpoints() {
 				next.splice(toIndex, 0, item);
 				return next;
 			});
+		},
+		/** Replace the full endpoint list (e.g. JSON import). */
+		replaceEndpoints: (next: EndpointConfig[]) => {
+			setEndpoints(next);
+			setEditingId(null);
+		},
+		/** Attach the same account pairs to every endpoint. */
+		applyCredentialPairs: (pairs: CredentialPair[]) => {
+			setEndpoints((prev) => withCredentialPairs(prev, pairs));
 		},
 	};
 }

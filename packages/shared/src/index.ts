@@ -1,4 +1,14 @@
 export {
+	assignJsonField,
+	extractJsonField,
+	extractSelectedValue,
+	getAtPath,
+	resolveJsonPath,
+} from './chain.js';
+
+export {
+	ChainConfigSchema,
+	CredentialPairSchema,
 	CustomHeaderSchema,
 	EndpointConfigSchema,
 	GlobalCredentialsSchema,
@@ -6,7 +16,10 @@ export {
 	RunConfigSchema,
 	RunConfigurationSchema,
 	RunStartRequestSchema,
+	ScenarioStepSchema,
 	TrafficConfigSchema,
+	type ChainConfig,
+	type CredentialPair,
 	type CustomHeader,
 	type EndpointConfig,
 	type GlobalCredentials,
@@ -14,6 +27,7 @@ export {
 	type RunConfig,
 	type RunConfiguration,
 	type RunStartRequest,
+	type ScenarioStep,
 	type TrafficConfig,
 } from './schemas.js';
 
@@ -36,10 +50,27 @@ export { REDACTED, redactSecrets } from './redact.js';
 export {
 	DEFAULT_ITERABLE_CLIENT_VALUE,
 	ITERABLE_CLIENT_HEADER,
+	ITERABLE_CLIENT_MAX_LENGTH,
+	ITERABLE_CLIENT_SLUG,
+	buildArmIterableClient,
+	buildScenarioHopIterableClient,
 	isIterableClientHeader,
+	newSessionClientPrefix,
 	normalizeIterableClient,
+	slugFromName,
+	validateArmSlug,
 	validateIterableClientValue,
+	validateSessionPrefix,
 } from './client-header.js';
+
+export { DEFAULT_RESPONSE_SELECTORS, type ResponseSelector } from './selectors.js';
+
+export {
+	DEFAULT_ANALYTICS_V2_DASHBOARD_URL,
+	datadogDashboardUrl,
+	datadogTracesUrl,
+	rumLoadLabClientWildcard,
+} from './datadog.js';
 
 export { calculatePercentiles, type PercentileResult } from './latency.js';
 

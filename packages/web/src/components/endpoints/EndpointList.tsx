@@ -22,13 +22,10 @@ export function EndpointList({
 						<p>
 							An endpoint is one HTTPS request configuration—URL, method, body, and traffic weight.
 						</p>
-						<p>Add multiple endpoints to simulate different parts of Iterable at the same time.</p>
+						<p>
+							Import an endpoints JSON above, or use Add endpoint in the bar to create one by hand.
+						</p>
 					</>
-				}
-				action={
-					<Button variant="primary" size="lg" onClick={onAdd}>
-						Add endpoint
-					</Button>
 				}
 			/>
 		);

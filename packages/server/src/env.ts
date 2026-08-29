@@ -5,9 +5,10 @@ const schema = z.object({
 	PORT: z.coerce.number().default(3747),
 	HOST: z.string().default('127.0.0.1'),
 	MAX_REQUESTS_PER_HOUR: z.coerce.number().positive().default(500),
+	SQLITE_PATH: z.string().default('.data/rum-load-lab.sqlite'),
 	ALLOWED_HOSTNAMES: z
 		.string()
-		.default('app.iterable.com')
+		.default('app.iterable.com,boss.prd-itbl.co')
 		.transform((value) =>
 			value
 				.split(',')

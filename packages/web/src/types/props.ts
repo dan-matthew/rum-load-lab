@@ -140,6 +140,17 @@ export interface SessionConfigPanelProps {
 	isConfigured: boolean;
 }
 
+export interface ImportConfigPanelProps {
+	endpointCount: number;
+	credentialPairCount: number;
+	onImportEndpoints: (
+		files: Array<{ name: string; text: string }>,
+	) => { ok: true; summary: string } | { ok: false; error: string };
+	onImportCredentials: (
+		text: string,
+	) => { ok: true; summary: string } | { ok: false; error: string };
+}
+
 /* ------------------------------ endpoints ------------------------------- */
 
 export interface EndpointListProps {
@@ -168,8 +179,6 @@ export interface EndpointEditorDrawerProps {
 	open: boolean;
 	/** null → creating a new endpoint. */
 	endpoint: EndpointConfig | null;
-	/** Session default, shown as placeholder in the XSRF override field. */
-	defaultXsrfToken: string;
 	onSave: (endpoint: EndpointConfig) => void;
 	onCancel: () => void;
 }

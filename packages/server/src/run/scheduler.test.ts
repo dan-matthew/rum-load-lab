@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runScheduler } from './scheduler.js';
+import { buildDispatchPlan, runScheduler } from './scheduler.js';
 import type { Clock, EndpointConfig, TrafficConfig } from '../types.js';
 
 const endpoints: EndpointConfig[] = [
@@ -142,6 +142,26 @@ describe('runScheduler', () => {
 		expect(dispatched.length).toBeLessThan(30);
 	});
 
+	it('gives every enabled endpoint a turn when totals match endpoint count', async () => {
+		const dispatched: string[] = [];
+		const three = [
+			...endpoints.map((endpoint) => ({ ...endpoint, weight: 1 })),
+			{ ...endpoints[0]!, id: 'c', name: 'C', weight: 1 },
+		];
+
+		await runScheduler({
+			endpoints: three,
+			traffic: { ...traffic, durationSeconds: 60, totalRequests: 3 },
+			maxRequestsPerHour: 500,
+			clock: createDeferredClock(),
+			onDispatch: async (endpoint) => {
+				dispatched.push(endpoint.id);
+			},
+		});
+
+		expect([...dispatched].sort()).toEqual(['a', 'b', 'c']);
+	});
+
 	it('clamps totals to the server cap for the selected duration', async () => {
 		const result = await runScheduler({
 			endpoints,
@@ -157,5 +177,49 @@ describe('runScheduler', () => {
 
 		expect(result.effectiveTraffic.totalRequests).toBe(5);
 		expect(result.totalRequests).toBe(5);
+	});
+});
+
+describe('buildDispatchPlan', () => {
+	it('allocates counts proportional to weight', () => {
+		const plan = buildDispatchPlan(endpoints, 30);
+		const counts = plan.reduce<Record<string, number>>((acc, endpoint) => {
+			acc[endpoint.id] = (acc[endpoint.id] ?? 0) + 1;
+			return acc;
+		}, {});
+
+		expect(plan).toHaveLength(30);
+		expect(counts).toEqual({ a: 20, b: 10 });
+	});
+
+	it('interleaves endpoints instead of dispatching contiguous blocks', () => {
+		const plan = buildDispatchPlan(endpoints, 6).map((endpoint) => endpoint.id);
+
+		expect(plan).toEqual(['a', 'b', 'a', 'a', 'b', 'a']);
+	});
+
+	it('distributes remainder slots so the total is always exact', () => {
+		const plan = buildDispatchPlan(endpoints, 7);
+
+		expect(plan).toHaveLength(7);
+	});
+
+	it('skips disabled endpoints', () => {
+		const plan = buildDispatchPlan(
+			[endpoints[0]!, { ...endpoints[1]!, enabled: false }],
+			4,
+		);
+
+		expect(plan.every((endpoint) => endpoint.id === 'a')).toBe(true);
+		expect(plan).toHaveLength(4);
+	});
+
+	it('throws when nothing is enabled', () => {
+		expect(() =>
+			buildDispatchPlan(
+				endpoints.map((endpoint) => ({ ...endpoint, enabled: false })),
+				4,
+			),
+		).toThrow(/No enabled endpoints/);
 	});
 });

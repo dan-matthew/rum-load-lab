@@ -14,6 +14,12 @@ test-results/
 playwright-report/
 playwright/.cache/
 
+# local experiment history
+.data/
+
+# scratch notes and one-off harvest scripts
+tmp/
+
 # logs
 *.log
 npm-debug.log*

@@ -19,6 +19,9 @@ export function EndpointCard({
 	dragHandleProps,
 }: EndpointCardProps) {
 	const validation = validationBadge(endpoint.validation.status);
+	const accountCount = endpoint.credentialPairs?.filter(
+		(pair) => pair.iterableSession.trim() && pair.xsrfToken.trim(),
+	).length ?? 0;
 
 	return (
 		<div
@@ -55,6 +58,35 @@ export function EndpointCard({
 					</span>
 					<span className="numeric">{weightPercent}%</span>
 				</span>
+
+				{accountCount > 0 && (
+					<span title="Account credential pairs">
+						<Badge tone="neutral">
+							{accountCount} {accountCount === 1 ? 'account' : 'accounts'}
+						</Badge>
+					</span>
+				)}
+
+				{endpoint.chain && (
+					<span title={`${endpoint.chain.method} ${endpoint.chain.url}`}>
+						<Badge tone="neutral">Chained</Badge>
+					</span>
+				)}
+				{endpoint.steps && (
+					<span title={endpoint.steps.map((step) => step.name).join(', ')}>
+						<Badge tone="neutral">
+							Scenario · {endpoint.steps.length} {endpoint.steps.length === 1 ? 'step' : 'steps'}
+						</Badge>
+					</span>
+				)}
+
+				{endpoint.armSlug && (
+					<span title="Experiment arm">
+						<Badge tone={endpoint.armRole === 'control' ? 'info' : 'neutral'}>
+							{endpoint.armRole ?? 'variant'}:{endpoint.armSlug}
+						</Badge>
+					</span>
+				)}
 
 				{validation && (
 					<Badge tone={validation.tone} dot>

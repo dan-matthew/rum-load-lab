@@ -94,6 +94,91 @@ describe('EndpointConfigSchema', () => {
 		});
 		expect(result.success).toBe(true);
 	});
+
+	it('accepts credential pairs', () => {
+		const result = EndpointConfigSchema.safeParse({
+			...validEndpoint,
+			credentialPairs: [
+				{
+					id: 'pair-1',
+					label: 'Sandbox',
+					iterableSession: 'session-value',
+					xsrfToken: 'xsrf-value',
+				},
+			],
+		});
+		expect(result.success).toBe(true);
+	});
+
+	it('accepts a chained prelude request', () => {
+		const result = EndpointConfigSchema.safeParse({
+			...validEndpoint,
+			method: 'POST',
+			body: '{"campaignIds":[]}',
+			chain: {
+				url: 'https://api.example.com/campaigns-for-metrics',
+				method: 'POST',
+				body: '{"includeNoMetrics":false}',
+				select: 'campaignId',
+				assignTo: 'campaignIds',
+			},
+		});
+		expect(result.success).toBe(true);
+	});
+
+	it('rejects a chain prelude with invalid JSON', () => {
+		const result = EndpointConfigSchema.safeParse({
+			...validEndpoint,
+			chain: {
+				url: 'https://api.example.com/campaigns-for-metrics',
+				method: 'POST',
+				body: '{nope',
+				select: 'campaignId',
+				assignTo: 'campaignIds',
+			},
+		});
+		expect(result.success).toBe(false);
+	});
+
+	it('accepts a scenario with a shared prelude and named concurrent steps', () => {
+		const result = EndpointConfigSchema.safeParse({
+			...validEndpoint,
+			url: undefined,
+			prelude: {
+				url: 'https://api.example.com/campaigns-for-metrics',
+				method: 'POST',
+				body: '{}',
+				select: 'campaignId',
+				assignTo: 'campaignIds',
+			},
+			steps: [
+				{
+					name: 'table',
+					url: 'https://api.example.com/aggregate',
+					method: 'POST',
+					body: '{"campaignIds":[],"timeseries":false}',
+				},
+				{
+					name: 'timeseries',
+					url: 'https://api.example.com/aggregate',
+					method: 'POST',
+					body: '{"campaignIds":[],"timeseries":true}',
+				},
+			],
+		});
+		expect(result.success).toBe(true);
+	});
+
+	it('rejects duplicate scenario step names', () => {
+		const result = EndpointConfigSchema.safeParse({
+			...validEndpoint,
+			steps: [
+				{ name: 'table', url: validEndpoint.url, method: 'POST' },
+				{ name: 'TABLE', url: validEndpoint.url, method: 'POST' },
+			],
+		});
+		expect(result.success).toBe(false);
+	});
 });
 
 describe('TrafficConfigSchema', () => {

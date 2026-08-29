@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { ITERABLE_CLIENT_HEADER } from '@rum-load-lab/shared';
 import { Button } from '../common/Button';
 import { impliedRequestsPerHour } from '../../lib/traffic-bounds';
@@ -21,7 +22,7 @@ export function ReviewRunModal({
 
 	const enabled = endpoints.filter((endpoint) => endpoint.enabled);
 
-	return (
+	return createPortal(
 		<div className={styles.overlay} role="presentation" data-modal-open="true" onClick={onCancel}>
 			<div
 				className={styles.modal}
@@ -64,11 +65,17 @@ export function ReviewRunModal({
 					</div>
 					<div>
 						<dt>Timeout</dt>
-						<dd>{traffic.timeoutMs}ms</dd>
+						<dd>
+							{traffic.timeoutMs > 0 ? `${(traffic.timeoutMs / 1000).toFixed(0)}s` : 'None'}
+						</dd>
 					</div>
 					<div>
 						<dt>Jitter</dt>
 						<dd>{traffic.jitter > 0 ? 'Enabled' : 'Disabled'}</dd>
+					</div>
+					<div>
+						<dt>Retry 500/502/503/504</dt>
+						<dd>{traffic.retryTransient ? 'Once' : 'Off'}</dd>
 					</div>
 					<div>
 						<dt>{ITERABLE_CLIENT_HEADER}</dt>
@@ -111,6 +118,7 @@ export function ReviewRunModal({
 					</Button>
 				</div>
 			</div>
-		</div>
+		</div>,
+		document.body,
 	);
 }

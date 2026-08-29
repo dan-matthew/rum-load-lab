@@ -12,6 +12,35 @@
 	gap: var(--space-5);
 }
 
+.headerTop {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-4);
+	align-items: flex-start;
+}
+
+.tabs {
+	display: flex;
+	gap: var(--space-2);
+	align-self: start;
+	flex-wrap: wrap;
+}
+
+.tab,
+.tabActive {
+	padding: var(--space-2) var(--space-3);
+	border-radius: var(--radius-md);
+	border: 1px solid var(--border-default);
+	background: var(--bg-surface);
+	color: var(--text-secondary);
+}
+
+.tabActive {
+	background: var(--bg-surface-raised);
+	color: var(--text-primary);
+	border-color: var(--border-focus);
+}
+
 .eyebrow {
 	margin: 0;
 	color: var(--text-tertiary);

@@ -2,7 +2,14 @@ import type { EndpointConfig, GlobalCredentials, HttpMethod, TrafficConfig } fro
 import { calculatePercentiles, type PercentileResult } from './latency.js';
 import { redactSecrets } from './redact.js';
 
-export type RunStatus = 'idle' | 'starting' | 'running' | 'cancelling' | 'completed' | 'failed';
+export type RunStatus =
+	| 'idle'
+	| 'starting'
+	| 'running'
+	| 'paused'
+	| 'cancelling'
+	| 'completed'
+	| 'failed';
 
 export type HttpStatusClass = '2xx' | '3xx' | '4xx' | '5xx' | 'error';
 
@@ -102,7 +109,7 @@ export function buildReportSnapshot(input: BuildReportSnapshotInput): RunReport 
 			endpointId: endpoint.id,
 			name: endpoint.name,
 			method: endpoint.method,
-			url: endpoint.url,
+			url: endpoint.url ?? endpoint.steps?.[0]?.url ?? '',
 			sent: metrics.sent,
 			succeeded: metrics.succeeded,
 			failed: metrics.failed,

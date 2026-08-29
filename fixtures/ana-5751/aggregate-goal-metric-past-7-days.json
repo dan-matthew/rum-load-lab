@@ -1,0 +1,339 @@
+[
+	{
+		"name": "Control \u00b7 non-sc",
+		"slug": "control-7d",
+		"role": "control",
+		"weight": 1,
+		"enabled": true,
+		"steps": [
+			{
+				"name": "current",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-goal-metric?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=goal-current",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"campaignIds": [],
+					"metric": {
+						"enumName": "TotalEmailOpen"
+					},
+					"startTime": "2026-08-20T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"timeseries": true
+				},
+				"required": true
+			},
+			{
+				"name": "associated",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-goal-metric?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=goal-associated",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"campaignIds": [],
+					"metric": {
+						"enumName": "EmailOpenRate"
+					},
+					"startTime": "2026-08-20T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"timeseries": false
+				},
+				"required": true
+			},
+			{
+				"name": "previous",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-goal-metric?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=goal-previous",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"campaignIds": [],
+					"metric": {
+						"enumName": "TotalEmailOpen"
+					},
+					"startTime": "2026-08-12T04:00:00.001Z",
+					"endTime": "2026-08-20T04:00:00.000Z",
+					"timeseries": false
+				},
+				"required": true
+			}
+		],
+		"prelude": {
+			"url": "https://boss.prd-itbl.co/analyticsv2/campaigns-for-metrics?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=campaigns",
+			"method": "POST",
+			"body": {
+				"startTime": "2026-08-20T04:00:00.000Z",
+				"endTime": "2026-08-28T03:59:59.999Z",
+				"campaignFilters": {
+					"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+					"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+				},
+				"includeNoMetrics": false,
+				"customEvents": []
+			},
+			"select": "campaignId",
+			"assignTo": "campaignIds"
+		}
+	},
+	{
+		"name": "SC \u00b7 Time-first",
+		"slug": "time-first-7d",
+		"role": "variant",
+		"weight": 1,
+		"enabled": true,
+		"steps": [
+			{
+				"name": "current",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-goal-metric-sc-time-first?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=goal-current",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"campaignFilters": {
+						"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+						"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+					},
+					"metric": {
+						"enumName": "TotalEmailOpen"
+					},
+					"startTime": "2026-08-20T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"timeseries": true
+				},
+				"required": true
+			},
+			{
+				"name": "associated",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-goal-metric-sc-time-first?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=goal-associated",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"campaignFilters": {
+						"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+						"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+					},
+					"metric": {
+						"enumName": "EmailOpenRate"
+					},
+					"startTime": "2026-08-20T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"timeseries": false
+				},
+				"required": true
+			},
+			{
+				"name": "previous",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-goal-metric-sc-time-first?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=goal-previous",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"campaignFilters": {
+						"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+						"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+					},
+					"metric": {
+						"enumName": "TotalEmailOpen"
+					},
+					"startTime": "2026-08-12T04:00:00.001Z",
+					"endTime": "2026-08-20T04:00:00.000Z",
+					"timeseries": false
+				},
+				"required": true
+			}
+		]
+	},
+	{
+		"name": "SC \u00b7 Candidate prune",
+		"slug": "candidate-prune-7d",
+		"role": "variant",
+		"weight": 1,
+		"enabled": true,
+		"steps": [
+			{
+				"name": "current",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-goal-metric-sc-candidate-prune?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=goal-current",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"campaignFilters": {
+						"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+						"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+					},
+					"metric": {
+						"enumName": "TotalEmailOpen"
+					},
+					"startTime": "2026-08-20T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"timeseries": true
+				},
+				"required": true
+			},
+			{
+				"name": "associated",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-goal-metric-sc-candidate-prune?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=goal-associated",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"campaignFilters": {
+						"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+						"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+					},
+					"metric": {
+						"enumName": "EmailOpenRate"
+					},
+					"startTime": "2026-08-20T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"timeseries": false
+				},
+				"required": true
+			},
+			{
+				"name": "previous",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-goal-metric-sc-candidate-prune?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=goal-previous",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"campaignFilters": {
+						"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+						"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+					},
+					"metric": {
+						"enumName": "TotalEmailOpen"
+					},
+					"startTime": "2026-08-12T04:00:00.001Z",
+					"endTime": "2026-08-20T04:00:00.000Z",
+					"timeseries": false
+				},
+				"required": true
+			}
+		]
+	},
+	{
+		"name": "SC \u00b7 Grouped",
+		"slug": "grouped-7d",
+		"role": "variant",
+		"weight": 1,
+		"enabled": true,
+		"steps": [
+			{
+				"name": "current",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-goal-metric-sc-grouped?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=goal-current",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"campaignFilters": {
+						"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+						"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+					},
+					"metric": {
+						"enumName": "TotalEmailOpen"
+					},
+					"startTime": "2026-08-20T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"timeseries": true
+				},
+				"required": true
+			},
+			{
+				"name": "associated",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-goal-metric-sc-grouped?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=goal-associated",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"campaignFilters": {
+						"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+						"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+					},
+					"metric": {
+						"enumName": "EmailOpenRate"
+					},
+					"startTime": "2026-08-20T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"timeseries": false
+				},
+				"required": true
+			},
+			{
+				"name": "previous",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-goal-metric-sc-grouped?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=goal-previous",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"campaignFilters": {
+						"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+						"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+					},
+					"metric": {
+						"enumName": "TotalEmailOpen"
+					},
+					"startTime": "2026-08-12T04:00:00.001Z",
+					"endTime": "2026-08-20T04:00:00.000Z",
+					"timeseries": false
+				},
+				"required": true
+			}
+		]
+	},
+	{
+		"name": "SC \u00b7 Combined",
+		"slug": "combined-7d",
+		"role": "variant",
+		"weight": 1,
+		"enabled": true,
+		"steps": [
+			{
+				"name": "current",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-goal-metric-sc-combined?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=goal-current",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"campaignFilters": {
+						"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+						"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+					},
+					"metric": {
+						"enumName": "TotalEmailOpen"
+					},
+					"startTime": "2026-08-20T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"timeseries": true
+				},
+				"required": true
+			},
+			{
+				"name": "associated",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-goal-metric-sc-combined?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=goal-associated",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"campaignFilters": {
+						"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+						"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+					},
+					"metric": {
+						"enumName": "EmailOpenRate"
+					},
+					"startTime": "2026-08-20T04:00:00.000Z",
+					"endTime": "2026-08-28T03:59:59.999Z",
+					"timeseries": false
+				},
+				"required": true
+			},
+			{
+				"name": "previous",
+				"url": "https://boss.prd-itbl.co/analyticsv2/aggregate-goal-metric-sc-combined?timeFilter=PAST_7_DAYS&requestedDuration=P7D&callType=goal-previous",
+				"method": "POST",
+				"body": {
+					"eventType": "System",
+					"campaignFilters": {
+						"states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+						"mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+					},
+					"metric": {
+						"enumName": "TotalEmailOpen"
+					},
+					"startTime": "2026-08-12T04:00:00.001Z",
+					"endTime": "2026-08-20T04:00:00.000Z",
+					"timeseries": false
+				},
+				"required": true
+			}
+		]
+	}
+]

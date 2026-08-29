@@ -4,6 +4,10 @@ import {
 	isIterableClientHeader,
 	validateIterableClientValue,
 } from '@rum-load-lab/shared';
+import {
+	endpointHasCredentialPairs,
+	isCompleteCredentialPair,
+} from '../auth/expand-credential-pairs.js';
 import type {
 	EndpointConfig,
 	RunConfig,
@@ -50,6 +54,167 @@ export function validateEndpointJsonBody(endpoint: EndpointConfig): ValidationIs
 	}
 }
 
+export function validateChain(endpoint: EndpointConfig, allowedHostnames: string[]): ValidationIssue[] {
+	const chain = endpoint.chain;
+	if (!chain) return [];
+
+	const issues: ValidationIssue[] = [];
+	issues.push(
+		...validateUrl(chain.url, allowedHostnames).map((issue) => ({
+			...issue,
+			path: `chain.${issue.path === 'url' ? 'url' : issue.path}`,
+		})),
+	);
+	if (!chain.select.trim()) {
+		issues.push({
+			path: 'chain.select',
+			message: 'Chain select field is required',
+			severity: 'error',
+		});
+	}
+	if (!chain.assignTo.trim()) {
+		issues.push({
+			path: 'chain.assignTo',
+			message: 'Chain assignTo field is required',
+			severity: 'error',
+		});
+	}
+	if (chain.method === 'GET' && chain.body?.trim()) {
+		issues.push({
+			path: 'chain.body',
+			message: 'GET chain requests must not include a body',
+			severity: 'error',
+		});
+	} else if (chain.method !== 'GET' && chain.body?.trim()) {
+		try {
+			JSON.parse(chain.body);
+		} catch {
+			issues.push({
+				path: 'chain.body',
+				message: 'Chain body must be valid JSON',
+				severity: 'error',
+			});
+		}
+	}
+	return issues;
+}
+
+export function validateScenario(
+	endpoint: EndpointConfig,
+	allowedHostnames: string[],
+): ValidationIssue[] {
+	const steps = endpoint.steps;
+	if (!steps) {
+		if (endpoint.prelude) {
+			return [{
+				path: 'prelude',
+				message: 'Prelude is only valid when scenario steps are configured',
+				severity: 'error',
+			}];
+		}
+		return [];
+	}
+	const issues: ValidationIssue[] = [];
+	if (steps.length === 0) {
+		issues.push({
+			path: 'steps',
+			message: 'At least one scenario step is required',
+			severity: 'error',
+		});
+	}
+	if (endpoint.chain) {
+		issues.push({
+			path: 'chain',
+			message: 'Scenario endpoints use prelude instead of chain',
+			severity: 'error',
+		});
+	}
+	const names = new Set<string>();
+	for (const [index, step] of steps.entries()) {
+		const name = step.name.trim().toLowerCase();
+		if (!name) {
+			issues.push({
+				path: `steps.${index}.name`,
+				message: 'Scenario step name is required',
+				severity: 'error',
+			});
+		} else if (names.has(name)) {
+			issues.push({
+				path: `steps.${index}.name`,
+				message: 'Scenario step names must be unique',
+				severity: 'error',
+			});
+		}
+		names.add(name);
+		issues.push(
+			...validateUrl(step.url, allowedHostnames).map((issue) => ({
+				...issue,
+				path: `steps.${index}.${issue.path}`,
+			})),
+		);
+		if (step.method === 'GET' && step.body?.trim()) {
+			issues.push({
+				path: `steps.${index}.body`,
+				message: 'GET scenario steps must not include a body',
+				severity: 'error',
+			});
+		} else if (step.method !== 'GET' && step.body?.trim()) {
+			try {
+				JSON.parse(step.body);
+			} catch {
+				issues.push({
+					path: `steps.${index}.body`,
+					message: 'Scenario step body must be valid JSON',
+					severity: 'error',
+				});
+			}
+		}
+	}
+	if (endpoint.prelude) {
+		const synthetic = { ...endpoint, chain: endpoint.prelude, prelude: undefined };
+		issues.push(
+			...validateChain(synthetic, allowedHostnames).map((issue) => ({
+				...issue,
+				path: issue.path.replace(/^chain/, 'prelude'),
+			})),
+		);
+	}
+	return issues;
+}
+
+export function validateCredentialPairs(endpoint: EndpointConfig): ValidationIssue[] {
+	const pairs = endpoint.credentialPairs ?? [];
+	if (pairs.length === 0) return [];
+
+	const issues: ValidationIssue[] = [];
+	for (const [index, pair] of pairs.entries()) {
+		if (!pair.iterableSession.trim()) {
+			issues.push({
+				path: `credentialPairs.${index}.iterableSession`,
+				message: 'Iterable session is required for each account pair',
+				severity: 'error',
+			});
+		}
+		if (!pair.xsrfToken.trim()) {
+			issues.push({
+				path: `credentialPairs.${index}.xsrfToken`,
+				message: 'XSRF token is required for each account pair',
+				severity: 'error',
+			});
+		}
+	}
+
+	if (!pairs.some(isCompleteCredentialPair)) {
+		issues.push({
+			path: 'credentialPairs',
+			message: 'Add at least one complete session + XSRF pair, or remove empty rows',
+			severity: 'error',
+		});
+	}
+
+	return issues;
+}
+
 export function validateRunConfig(
 	config: RunConfig,
 	options: { allowedHostnames: string[]; maxRequestsPerHour: number },
@@ -66,19 +231,22 @@ export function validateRunConfig(
 		});
 	}
 
-	if (credentials && !credentials.iterableSession.trim()) {
+	const needsGlobalSession = enabled.some((endpoint) => !endpointHasCredentialPairs(endpoint));
+	if (credentials && needsGlobalSession && !credentials.iterableSession.trim()) {
 		issues.push({
 			path: 'credentials.iterableSession',
-			message: 'Iterable session is required',
+			message:
+				'Iterable session is required unless every enabled endpoint has account credential pairs',
 			severity: 'error',
 		});
 	}
 
-	const needsDefaultXsrf = enabled.some((endpoint) => !endpoint.xsrfOverride?.trim());
+	const needsDefaultXsrf = enabled.some((endpoint) => !endpointHasCredentialPairs(endpoint));
 	if (credentials && needsDefaultXsrf && !credentials.xsrfToken.trim()) {
 		issues.push({
 			path: 'credentials.xsrfToken',
-			message: 'Default XSRF token is required unless every enabled endpoint has an override',
+			message:
+				'Default XSRF token is required unless every enabled endpoint has account credential pairs',
 			severity: 'error',
 		});
 	}
@@ -130,6 +298,14 @@ export function validateRunConfig(
 	}
 
 	for (const endpoint of config.endpoints) {
+		if (endpoint.steps) {
+			issues.push({
+				path: `endpoints.${endpoint.id}.steps`,
+				message: 'Scenario endpoints can only run as experiment arms',
+				severity: 'error',
+			});
+			continue;
+		}
 		issues.push(
 			...validateUrl(endpoint.url, options.allowedHostnames).map((issue) => ({
 				...issue,
@@ -138,6 +314,18 @@ export function validateRunConfig(
 		);
 		issues.push(
 			...validateEndpointJsonBody(endpoint).map((issue) => ({
+				...issue,
+				path: `endpoints.${endpoint.id}.${issue.path}`,
+			})),
+		);
+		issues.push(
+			...validateChain(endpoint, options.allowedHostnames).map((issue) => ({
+				...issue,
+				path: `endpoints.${endpoint.id}.${issue.path}`,
+			})),
+		);
+		issues.push(
+			...validateCredentialPairs(endpoint).map((issue) => ({
 				...issue,
 				path: `endpoints.${endpoint.id}.${issue.path}`,
 			})),

@@ -1,8 +1,14 @@
+import { useState } from 'react';
 import { Button } from '../common/Button';
+import { RequestDetailModal } from './RequestDetailModal';
 import type { ReportViewProps } from '../../types/props';
+import type { RequestResult } from '../../types/domain';
 import styles from './ReportView.module.css';
 
 export function ReportView({ report, onExport, onRunAgain }: ReportViewProps) {
+	const [selected, setSelected] = useState<RequestResult | null>(null);
+	const requests = report.requests ?? [];
+
 	return (
 		<section className={styles.section} aria-label="Run report">
 			<div className={styles.header}>
@@ -65,6 +71,55 @@ export function ReportView({ report, onExport, onRunAgain }: ReportViewProps) {
 					))}
 				</tbody>
 			</table>
+
+			<section className={styles.requests} aria-label="Individual requests">
+				<div className={styles.requestsHeader}>
+					<h3>Requests</h3>
+					<p>Click a row to view the response body (success or failure).</p>
+				</div>
+				{requests.length === 0 ? (
+					<p className={styles.emptyRequests}>
+						No per-request details for this report. Re-run to capture response bodies.
+					</p>
+				) : (
+					<ul className={styles.requestList}>
+						{requests.map((result) => {
+							const failed =
+								result.statusClass === 'error' || (result.statusCode ?? 0) >= 400;
+							return (
+								<li key={result.id}>
+									<button
+										type="button"
+										className={`${styles.requestRow} ${failed ? styles.requestFailed : ''}`}
+										onClick={() => setSelected(result)}
+									>
+										<span className={styles.requestName}>{result.endpointName}</span>
+										<span>{result.method}</span>
+										<span className={failed ? styles.statusBad : styles.statusOk}>
+											{result.statusCode ?? 'ERR'}
+										</span>
+										<span>{result.latencyMs}ms</span>
+										<span className={styles.requestPreview}>
+											{preview(result)}
+										</span>
+									</button>
+								</li>
+							);
+						})}
+					</ul>
+				)}
+			</section>
+
+			<RequestDetailModal result={selected} onClose={() => setSelected(null)} />
 		</section>
 	);
+}
+
+function preview(result: RequestResult): string {
+	if (result.errorMessage) return result.errorMessage;
+	if (result.responseBody?.trim()) {
+		const compact = result.responseBody.replace(/\s+/g, ' ').trim();
+		return compact.length > 80 ? `${compact.slice(0, 80)}…` : compact;
+	}
+	return result.statusClass === '2xx' ? 'OK' : 'No body';
 }

@@ -1,0 +1,71 @@
+{
+  "title": "RUM Load Lab session compare",
+  "description": "Import by hand, then paste this dashboard URL onto a rum-load-lab Session. Filter APM with $client_prefix (example rum-load-lab-ab1c2*). Lab traffic is Node→Play, not browser RUM.",
+  "widgets": [
+    {
+      "definition": {
+        "title": "p95 latency by Iterable-Client",
+        "type": "timeseries",
+        "requests": [
+          {
+            "display_type": "line",
+            "q": "p95:trace.play.request{service:boss,env:$env,@iterable.client:$client_prefix} by {@iterable.client}"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Hits by Iterable-Client",
+        "type": "timeseries",
+        "requests": [
+          {
+            "display_type": "bars",
+            "q": "sum:trace.play.request.hits{service:boss,env:$env,@iterable.client:$client_prefix} by {@iterable.client}.as_count()"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Errors by Iterable-Client",
+        "type": "timeseries",
+        "requests": [
+          {
+            "display_type": "bars",
+            "q": "sum:trace.play.request.errors{service:boss,env:$env,@iterable.client:$client_prefix} by {@iterable.client}.as_count()"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Hits / errors (query value)",
+        "type": "query_value",
+        "requests": [
+          {
+            "q": "sum:trace.play.request.hits{service:boss,env:$env,@iterable.client:$client_prefix}.as_count()",
+            "aggregator": "sum"
+          }
+        ]
+      }
+    }
+  ],
+  "template_variables": [
+    {
+      "name": "env",
+      "prefix": "env",
+      "default": "*",
+      "available_values": []
+    },
+    {
+      "name": "client_prefix",
+      "prefix": "@iterable.client",
+      "default": "rum-load-lab-ab1c2*",
+      "available_values": []
+    }
+  ],
+  "layout_type": "ordered",
+  "notify_list": [],
+  "reflow_type": "auto"
+}

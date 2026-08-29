@@ -180,3 +180,31 @@
 	height: 16px;
 	accent-color: var(--accent);
 }
+
+/* credential pairs */
+.pairs {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+}
+.pairCard {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+	padding: var(--space-3);
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--radius-md);
+	background: var(--bg-surface-sunken);
+}
+.pairHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+.pairTitle {
+	font-size: var(--text-xs);
+	font-weight: var(--weight-semibold);
+	color: var(--text-secondary);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}

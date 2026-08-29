@@ -37,3 +37,77 @@ td {
 	padding: var(--space-2) var(--space-3);
 	border-bottom: 1px solid var(--border-subtle);
 }
+
+.requests {
+	display: grid;
+	gap: var(--space-3);
+}
+
+.requestsHeader h3 {
+	margin: 0;
+}
+
+.requestsHeader p,
+.emptyRequests {
+	margin: var(--space-1) 0 0;
+	color: var(--text-secondary);
+	font-size: var(--text-sm);
+}
+
+.requestList {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: var(--space-2);
+}
+
+.requestRow {
+	width: 100%;
+	display: grid;
+	grid-template-columns: minmax(10rem, 1.5fr) 4rem 4rem 5rem minmax(8rem, 2fr);
+	gap: var(--space-2);
+	align-items: center;
+	text-align: left;
+	padding: var(--space-2) var(--space-3);
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--border-subtle);
+	background: var(--bg-surface);
+	color: var(--text-primary);
+	font-family: var(--font-mono);
+	font-size: var(--text-sm);
+	cursor: pointer;
+}
+
+.requestRow:hover {
+	background: var(--bg-hover);
+	border-color: var(--border-default);
+}
+
+.requestFailed {
+	border-color: rgba(240, 107, 99, 0.35);
+	background: var(--status-error-bg);
+}
+
+.requestName {
+	font-family: var(--font-sans);
+	font-weight: var(--weight-medium);
+}
+
+.statusOk {
+	color: var(--status-success);
+	font-weight: var(--weight-semibold);
+}
+
+.statusBad {
+	color: var(--status-error);
+	font-weight: var(--weight-semibold);
+}
+
+.requestPreview {
+	color: var(--text-secondary);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+

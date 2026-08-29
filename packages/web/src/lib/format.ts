@@ -17,6 +17,15 @@ export function pathFromUrl(url: string): string {
 	}
 }
 
+export function formatClock(ms: number): string {
+	if (!ms) return '—';
+	return new Intl.DateTimeFormat(undefined, {
+		hour: '2-digit',
+		minute: '2-digit',
+		second: '2-digit',
+	}).format(new Date(ms));
+}
+
 export function formatMs(ms: number): string {
 	if (ms < 1) return '<1 ms';
 	if (ms < 1000) return `${Math.round(ms)} ms`;
