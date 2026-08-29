@@ -12,6 +12,7 @@ import { useSessionCredentials } from './hooks/useSessionCredentials';
 import { useIterableClient } from './hooks/useIterableClient';
 import { useRunStream } from './hooks/useRunStream';
 import { useEndpoints } from './hooks/useEndpoints';
+import { SessionsPanel } from './components/sessions/SessionsPanel';
 import {
 	cancelRun,
 	defaultTraffic,
@@ -23,7 +24,8 @@ import {
 import { exportReport } from './lib/export';
 import {
 	parseCredentialPairsJson,
-	parseEndpointsJson,
+	parseEndpointFiles,
+	type ImportedSuiteDefaults,
 	withCredentialPairs,
 } from './lib/import-config';
 import { formatTrafficSummary } from './lib/traffic-bounds';
@@ -41,6 +43,7 @@ export function App() {
 	const { iterableClient, update: setIterableClient } = useIterableClient();
 	const endpointsApi = useEndpoints();
 	const [pendingCredentialPairs, setPendingCredentialPairs] = useState<CredentialPair[]>([]);
+	const [suiteDefaults, setSuiteDefaults] = useState<ImportedSuiteDefaults | undefined>();
 	const [traffic, setTraffic] = useState<TrafficConfig>(defaultTraffic);
 	const [sessionOpen, setSessionOpen] = useState(false);
 	const [reviewOpen, setReviewOpen] = useState(false);
@@ -50,6 +53,7 @@ export function App() {
 	const [runStatus, setRunStatus] = useState<RunStatus>('idle');
 	const [report, setReport] = useState<RunReport | null>(null);
 	const [view, setView] = useState<'workspace' | 'report'>('workspace');
+	const [workspace, setWorkspace] = useState<'load' | 'sessions'>('load');
 
 	const config: RunConfig = useMemo(
 		() => ({ endpoints: endpointsApi.endpoints, traffic, iterableClient }),
@@ -100,16 +104,17 @@ export function App() {
 		0,
 	);
 
-	function handleImportEndpoints(text: string) {
-		const parsed = parseEndpointsJson(text);
+	function handleImportEndpoints(files: Array<{ name: string; text: string }>) {
+		const parsed = parseEndpointFiles(files);
 		if (!parsed.ok) return parsed;
 
 		const next =
 			pendingCredentialPairs.length > 0
-				? withCredentialPairs(parsed.value, pendingCredentialPairs)
-				: parsed.value;
+				? withCredentialPairs(parsed.value.endpoints, pendingCredentialPairs)
+				: parsed.value.endpoints;
 
 		endpointsApi.replaceEndpoints(next);
+		setSuiteDefaults(parsed.value.suiteDefaults);
 		const warningText = parsed.warnings.length ? ` (${parsed.warnings.length} warning(s))` : '';
 		const pairNote =
 			pendingCredentialPairs.length > 0
@@ -117,7 +122,7 @@ export function App() {
 				: '';
 		return {
 			ok: true as const,
-			summary: `Loaded ${next.length} endpoint(s)${pairNote}${warningText}`,
+			summary: `Loaded ${next.length} endpoint(s) from ${files.length} file(s)${pairNote}${warningText}`,
 		};
 	}
 
@@ -161,43 +166,88 @@ export function App() {
 	return (
 		<div className={`${styles.app} appShell`}>
 			<header className={styles.header}>
-				<div>
-					<p className={styles.eyebrow}>Internal tooling</p>
-					<h1>RUM Load Lab</h1>
-					<p className={styles.subtitle}>
-						Controlled, low-volume traffic against authorized Iterable endpoints.
-					</p>
+				<div className={styles.headerTop}>
+					<div>
+						<p className={styles.eyebrow}>Internal tooling</p>
+						<h1>RUM Load Lab</h1>
+						<p className={styles.subtitle}>
+							Controlled, low-volume traffic against authorized Iterable endpoints.
+						</p>
+					</div>
+					<div className={styles.tabs}>
+						<button
+							type="button"
+							className={workspace === 'load' ? styles.tabActive : styles.tab}
+							onClick={() => setWorkspace('load')}
+						>
+							Load run
+						</button>
+						<button
+							type="button"
+							className={workspace === 'sessions' ? styles.tabActive : styles.tab}
+							onClick={() => setWorkspace('sessions')}
+						>
+							Sessions
+						</button>
+						<button className={styles.sessionButton} onClick={() => setSessionOpen(true)}>
+							{isConfigured ? 'Session configured' : 'Configure session'}
+						</button>
+					</div>
 				</div>
-				<button className={styles.sessionButton} onClick={() => setSessionOpen(true)}>
-					{isConfigured ? 'Session configured' : 'Configure session'}
-				</button>
 			</header>
 
-			<PrimaryActionBar
-				readiness={readiness}
-				runStatus={runStatus}
-				issueCount={
-					[...endpointsApi.issues, ...serverIssues].filter((i) => i.severity === 'error').length
-				}
-				onConfigureSession={() => setSessionOpen(true)}
-				onAddEndpoint={endpointsApi.addEndpoint}
-				onReviewIssues={() => void handleValidate()}
-				onReview={() => {
-					void handleValidate();
-					setReviewOpen(true);
-				}}
-				onCancel={() => runId && void cancelRun(runId)}
-				onViewReport={() => setView('report')}
-				onRunAgain={() => {
-					setReport(null);
-					setRunStatus('idle');
-					setRunId(null);
-					setView('workspace');
-				}}
-			/>
+			{workspace === 'load' && (
+				<PrimaryActionBar
+					readiness={readiness}
+					runStatus={runStatus}
+					issueCount={
+						[...endpointsApi.issues, ...serverIssues].filter((i) => i.severity === 'error').length
+					}
+					onConfigureSession={() => setSessionOpen(true)}
+					onAddEndpoint={endpointsApi.addEndpoint}
+					onReviewIssues={() => void handleValidate()}
+					onReview={() => {
+						void handleValidate();
+						setReviewOpen(true);
+					}}
+					onCancel={() => runId && void cancelRun(runId)}
+					onViewReport={() => setView('report')}
+					onRunAgain={() => {
+						setReport(null);
+						setRunStatus('idle');
+						setRunId(null);
+						setView('workspace');
+					}}
+				/>
+			)}
 
 			<main className={styles.main}>
-				{view === 'report' && report ? (
+				{workspace === 'sessions' ? (
+					<>
+						<ImportConfigPanel
+							endpointCount={endpointsApi.endpoints.length}
+							credentialPairCount={credentialPairCount}
+							onImportEndpoints={handleImportEndpoints}
+							onImportCredentials={handleImportCredentials}
+						/>
+						<EndpointList
+							endpoints={endpointsApi.endpoints}
+							weightPercents={endpointsApi.weightPercents}
+							onAdd={endpointsApi.addEndpoint}
+							onEdit={endpointsApi.setEditingId}
+							onDuplicate={endpointsApi.duplicateEndpoint}
+							onDelete={endpointsApi.deleteEndpoint}
+							onToggleEnabled={endpointsApi.toggleEnabled}
+							onReorder={endpointsApi.reorder}
+						/>
+						<SessionsPanel
+							endpoints={endpointsApi.endpoints}
+							credentials={credentials}
+							credentialsConfigured={isConfigured}
+							suiteDefaults={suiteDefaults}
+						/>
+					</>
+				) : view === 'report' && report ? (
 					<ReportView
 						report={report}
 						onExport={(format) => exportReport(report, format)}

@@ -1,0 +1,162 @@
+[
+  {
+    "name": "Control · chained non-sc",
+    "slug": "control",
+    "role": "control",
+    "url": "https://app.iterable.com/analyticsv2/aggregate-highlevel-metrics?timeFilter=PAST_30_DAYS&requestedDuration=P31D&callType=table",
+    "method": "POST",
+    "weight": 1,
+    "enabled": true,
+    "body": {
+      "campaignIds": [],
+      "startTime": "2026-07-24T04:00:00.000Z",
+      "endTime": "2026-08-25T03:59:59.999Z",
+      "mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"],
+      "highLevelMetrics": [
+        { "enumName": "TotalSent" },
+        { "enumName": "ClickRate" },
+        { "enumName": "DeliveryRate" },
+        { "enumName": "OpenRate" },
+        { "enumName": "BounceRate" },
+        { "enumName": "UnsubscribeRate" }
+      ],
+      "timeseries": false
+    },
+    "chain": {
+      "url": "https://app.iterable.com/analyticsv2/campaigns-for-metrics?timeFilter=PAST_30_DAYS&requestedDuration=P31D&callType=campaigns",
+      "method": "POST",
+      "select": "campaignId",
+      "assignTo": "campaignIds",
+      "body": {
+        "startTime": "2026-07-24T04:00:00.000Z",
+        "endTime": "2026-08-25T03:59:59.999Z",
+        "campaignFilters": {
+          "states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+          "mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+        },
+        "includeNoMetrics": false,
+        "customEvents": []
+      }
+    }
+  },
+  {
+    "name": "SC · grouped event-type queries",
+    "slug": "r1-grouped",
+    "role": "variant",
+    "url": "https://app.iterable.com/analyticsv2/aggregate-highlevel-metrics-sc?timeFilter=PAST_30_DAYS&requestedDuration=P31D&callType=table&AnalyticsGroupedEventTypeQueries=on&AnalyticsGroupedRollupEventTypeQueries=on",
+    "method": "POST",
+    "weight": 1,
+    "enabled": true,
+    "body": {
+      "campaignIds": [],
+      "startTime": "2026-07-24T04:00:00.000Z",
+      "endTime": "2026-08-25T03:59:59.999Z",
+      "mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"],
+      "highLevelMetrics": [
+        { "enumName": "TotalSent" },
+        { "enumName": "ClickRate" },
+        { "enumName": "DeliveryRate" },
+        { "enumName": "OpenRate" },
+        { "enumName": "BounceRate" },
+        { "enumName": "UnsubscribeRate" }
+      ],
+      "timeseries": false
+    },
+    "chain": {
+      "url": "https://app.iterable.com/analyticsv2/campaigns-for-metrics?timeFilter=PAST_30_DAYS&requestedDuration=P31D&callType=campaigns",
+      "method": "POST",
+      "select": "campaignId",
+      "assignTo": "campaignIds",
+      "body": {
+        "startTime": "2026-07-24T04:00:00.000Z",
+        "endTime": "2026-08-25T03:59:59.999Z",
+        "campaignFilters": {
+          "states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+          "mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+        },
+        "includeNoMetrics": false,
+        "customEvents": []
+      }
+    }
+  },
+  {
+    "name": "SC · grouped + time-first prune",
+    "slug": "r1-grouped-prune",
+    "role": "variant",
+    "url": "https://app.iterable.com/analyticsv2/aggregate-highlevel-metrics-sc?timeFilter=PAST_30_DAYS&requestedDuration=P31D&callType=table&AnalyticsGroupedEventTypeQueries=on&AnalyticsGroupedRollupEventTypeQueries=on&AnalyticsTimeFirstCampaignPrune=on",
+    "method": "POST",
+    "weight": 1,
+    "enabled": true,
+    "body": {
+      "campaignIds": [],
+      "startTime": "2026-07-24T04:00:00.000Z",
+      "endTime": "2026-08-25T03:59:59.999Z",
+      "mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"],
+      "highLevelMetrics": [
+        { "enumName": "TotalSent" },
+        { "enumName": "ClickRate" },
+        { "enumName": "DeliveryRate" },
+        { "enumName": "OpenRate" },
+        { "enumName": "BounceRate" },
+        { "enumName": "UnsubscribeRate" }
+      ],
+      "timeseries": false
+    },
+    "chain": {
+      "url": "https://app.iterable.com/analyticsv2/campaigns-for-metrics?timeFilter=PAST_30_DAYS&requestedDuration=P31D&callType=campaigns",
+      "method": "POST",
+      "select": "campaignId",
+      "assignTo": "campaignIds",
+      "body": {
+        "startTime": "2026-07-24T04:00:00.000Z",
+        "endTime": "2026-08-25T03:59:59.999Z",
+        "campaignFilters": {
+          "states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+          "mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+        },
+        "includeNoMetrics": false,
+        "customEvents": []
+      }
+    }
+  },
+  {
+    "name": "SC · skip prune on aggregate path",
+    "slug": "r1-skip-prune",
+    "role": "variant",
+    "url": "https://app.iterable.com/analyticsv2/aggregate-highlevel-metrics-sc?timeFilter=PAST_30_DAYS&requestedDuration=P31D&callType=table&AnalyticsSkipPruneOnAggregatePath=on",
+    "method": "POST",
+    "weight": 1,
+    "enabled": true,
+    "body": {
+      "campaignIds": [],
+      "startTime": "2026-07-24T04:00:00.000Z",
+      "endTime": "2026-08-25T03:59:59.999Z",
+      "mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"],
+      "highLevelMetrics": [
+        { "enumName": "TotalSent" },
+        { "enumName": "ClickRate" },
+        { "enumName": "DeliveryRate" },
+        { "enumName": "OpenRate" },
+        { "enumName": "BounceRate" },
+        { "enumName": "UnsubscribeRate" }
+      ],
+      "timeseries": false
+    },
+    "chain": {
+      "url": "https://app.iterable.com/analyticsv2/campaigns-for-metrics?timeFilter=PAST_30_DAYS&requestedDuration=P31D&callType=campaigns",
+      "method": "POST",
+      "select": "campaignId",
+      "assignTo": "campaignIds",
+      "body": {
+        "startTime": "2026-07-24T04:00:00.000Z",
+        "endTime": "2026-08-25T03:59:59.999Z",
+        "campaignFilters": {
+          "states": ["Running", "Finished", "Aborted", "Recalled", "Archived"],
+          "mediums": ["Email", "InApp", "SMS", "Push", "WebPush", "Embedded", "WhatsApp", "RCS"]
+        },
+        "includeNoMetrics": false,
+        "customEvents": []
+      }
+    }
+  }
+]

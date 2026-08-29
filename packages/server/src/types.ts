@@ -28,6 +28,28 @@ export interface CredentialPair {
 	xsrfToken: string;
 }
 
+/** Prelude hop whose JSON response feeds the primary endpoint body. */
+export interface ChainConfig {
+	url: string;
+	method: HttpMethod;
+	body?: string;
+	/** Field (dotted path) collected from the prelude JSON (e.g. campaignId). */
+	select: string;
+	/** Body field on the primary request that receives the collected values. */
+	assignTo: string;
+}
+
+/** One request in an experiment scenario's concurrent fan-out. */
+export interface ScenarioStep {
+	/** Stable name used by selectors and persisted step metrics. */
+	name: string;
+	url: string;
+	method: HttpMethod;
+	body?: string;
+	/** Required by default. A required failure fails the whole arm sample. */
+	required?: boolean;
+}
+
 export interface EndpointConfig {
 	id: string;
 	name: string;
@@ -43,6 +65,17 @@ export interface EndpointConfig {
 	 */
 	credentialPairs?: CredentialPair[];
 	headers: HttpHeader[];
+	/**
+	 * Optional prelude request. Response values feed this endpoint; timed as one unit.
+	 */
+	chain?: ChainConfig;
+	/**
+	 * Experiment-only scenario prelude. It runs once, then its selected values
+	 * are assigned into every scenario step body before the concurrent fan-out.
+	 */
+	prelude?: ChainConfig;
+	/** Experiment-only named requests executed concurrently after `prelude`. */
+	steps?: ScenarioStep[];
 	weight: number;
 	enabled: boolean;
 	validation: EndpointValidation;
@@ -71,7 +104,14 @@ export interface RunConfig {
 }
 
 export type RunStatus =
-	'idle' | 'starting' | 'running' | 'cancelling' | 'completed' | 'cancelled' | 'failed';
+	| 'idle'
+	| 'starting'
+	| 'running'
+	| 'paused'
+	| 'cancelling'
+	| 'completed'
+	| 'cancelled'
+	| 'failed';
 
 export type HttpStatusClass = '2xx' | '3xx' | '4xx' | '5xx' | 'error';
 

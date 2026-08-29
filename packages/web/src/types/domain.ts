@@ -36,6 +36,25 @@ export interface CredentialPair {
 	xsrfToken: string;
 }
 
+/** Prelude hop whose JSON response feeds the primary endpoint body. */
+export interface ChainConfig {
+	url: string;
+	method: HttpMethod;
+	body?: string;
+	/** Field (dotted path) collected from the prelude JSON (e.g. campaignId). */
+	select: string;
+	/** Body field on the primary request that receives the collected values. */
+	assignTo: string;
+}
+
+export interface ScenarioStep {
+	name: string;
+	url: string;
+	method: HttpMethod;
+	body?: string;
+	required?: boolean;
+}
+
 export type ValidationSeverity = 'error' | 'warning';
 
 export interface ValidationIssue {
@@ -49,6 +68,8 @@ export interface EndpointValidation {
 	status: 'valid' | 'warning' | 'invalid';
 	issues: ValidationIssue[];
 }
+
+export type ArmRole = 'control' | 'variant';
 
 export interface EndpointConfig {
 	id: string;
@@ -67,6 +88,20 @@ export interface EndpointConfig {
 	 */
 	credentialPairs?: CredentialPair[];
 	headers: HttpHeader[];
+	/**
+	 * Optional prelude request. Response values feed this endpoint; timed as one unit.
+	 */
+	chain?: ChainConfig;
+	/** Experiment-only prelude shared by every concurrent scenario step. */
+	prelude?: ChainConfig;
+	/** Experiment-only named requests executed concurrently. */
+	steps?: ScenarioStep[];
+	/** Experiment arm slug (`rum-load-lab-{prefix}-{slug}`). */
+	armSlug?: string;
+	/** Experiment arm role. */
+	armRole?: ArmRole;
+	/** Imported fixture group used by one-shot experiment suites. */
+	suiteGroup?: string;
 	/** Relative weight (integer). Weight % is derived across enabled endpoints. */
 	weight: number;
 	enabled: boolean;
@@ -106,7 +141,14 @@ export const TRAFFIC_LIMITS = {
 /* ------------------------------ run state ------------------------------- */
 
 export type RunStatus =
-	'idle' | 'starting' | 'running' | 'cancelling' | 'completed' | 'cancelled' | 'failed';
+	| 'idle'
+	| 'starting'
+	| 'running'
+	| 'paused'
+	| 'cancelling'
+	| 'completed'
+	| 'cancelled'
+	| 'failed';
 
 export type HttpStatusClass = '2xx' | '3xx' | '4xx' | '5xx' | 'error';
 
@@ -195,3 +237,129 @@ export type ExportFormat = 'json' | 'csv';
 /** Drives the single "primary action" surfaced in the action bar. */
 export type AppReadiness =
 	'needs-credentials' | 'needs-endpoints' | 'invalid-config' | 'ready' | 'running' | 'completed';
+
+/* ------------------------------ sessions -------------------------------- */
+
+export interface LabSession {
+	id: string;
+	name: string;
+	clientPrefix: string;
+	datadogDashboardUrl: string | null;
+	createdAt: number;
+}
+
+export interface ResponseSelector {
+	label: string;
+	path: string;
+	/** Scenario step name. Omit for legacy endpoints or the first scenario step. */
+	step?: string;
+}
+
+export interface HarvestTargetInput {
+	orgId: number;
+	projectId?: number;
+	projectName?: string;
+}
+
+export interface ExperimentTarget {
+	id: string;
+	orgId: number;
+	orgName: string;
+	adminEmail: string;
+	projectId: number;
+	projectName: string;
+	label: string;
+}
+
+export interface HarvestedTarget extends ExperimentTarget {
+	credentials: SessionCredentials;
+}
+
+export interface ExperimentArm {
+	id: string;
+	experimentId: string;
+	slug: string;
+	role: ArmRole;
+	group: string;
+	name: string;
+	iterableClient: string;
+}
+
+export interface ArmSample {
+	id: string;
+	roundId: string;
+	armId: string;
+	targetId: string | null;
+	targetLabel: string | null;
+	orgId: number | null;
+	projectId: number | null;
+	iterableClient: string;
+	statusCode: number | null;
+	statusClass: HttpStatusClass;
+	latencyMs: number;
+	preludeLatencyMs: number | null;
+	primaryLatencyMs: number | null;
+	outboundRequestCount: number;
+	steps: ScenarioStepSample[];
+	errorMessage: string | null;
+	selected: Record<string, unknown>;
+	startedAt: number;
+	endedAt: number;
+}
+
+export interface ScenarioStepSample {
+	name: string;
+	required: boolean;
+	statusCode: number | null;
+	statusClass: HttpStatusClass;
+	latencyMs: number;
+	errorMessage: string | null;
+	selected: Record<string, unknown>;
+}
+
+export interface ExperimentRoundView {
+	id: string;
+	experimentId: string;
+	index: number;
+	startedAt: number;
+	finishedAt: number | null;
+	samples: ArmSample[];
+}
+
+export interface ArmSummary {
+	armId: string;
+	slug: string;
+	role: ArmRole;
+	iterableClient: string;
+	count: number;
+	errors: number;
+	latency: LatencyStats & { avg?: number };
+}
+
+export interface ExperimentDetail {
+	id: string;
+	sessionId: string;
+	name: string;
+	roundCount: number;
+	timeoutMs: number;
+	selectors: ResponseSelector[];
+	suite: {
+		requestsPerHour: number;
+		dryRun: boolean;
+		seed: string;
+		sameTargetMinGapMs: number;
+	} | null;
+	status: RunStatus;
+	startedAt: number | null;
+	finishedAt: number | null;
+	createdAt: number;
+	arms: ExperimentArm[];
+	targets: ExperimentTarget[];
+	session: LabSession;
+	rounds: ExperimentRoundView[];
+	summaries: ArmSummary[];
+	datadog: {
+		tracesUrl: string | null;
+		dashboardUrl: string | null;
+	};
+}

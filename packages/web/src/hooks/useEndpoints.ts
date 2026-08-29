@@ -37,6 +37,22 @@ function validateEndpoint(endpoint: EndpointConfig): ValidationIssue[] {
 			issues.push({ path: 'body', message: 'Body must be valid JSON', severity: 'error' });
 		}
 	}
+	if (endpoint.chain) {
+		if (!endpoint.chain.url.trim() || !endpoint.chain.url.startsWith('https://')) {
+			issues.push({
+				path: 'chain.url',
+				message: 'Chain prelude URL must use HTTPS',
+				severity: 'error',
+			});
+		}
+		if (!endpoint.chain.select.trim() || !endpoint.chain.assignTo.trim()) {
+			issues.push({
+				path: 'chain',
+				message: 'Chain select and assignTo fields are required',
+				severity: 'error',
+			});
+		}
+	}
 	const pairs = endpoint.credentialPairs ?? [];
 	if (
 		pairs.some((pair) => !pair.iterableSession.trim() || !pair.xsrfToken.trim())

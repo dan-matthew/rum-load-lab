@@ -3,7 +3,7 @@ import { isIterableClientHeader } from '@rum-load-lab/shared';
 import { Drawer } from '../common/Drawer';
 import { Button } from '../common/Button';
 import type { EndpointEditorDrawerProps } from '../../types/props';
-import type { CredentialPair, EndpointConfig, HttpHeader, HttpMethod } from '../../types/domain';
+import type { ChainConfig, CredentialPair, EndpointConfig, HttpHeader, HttpMethod } from '../../types/domain';
 import styles from './EndpointEditorDrawer.module.css';
 
 const METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
@@ -16,6 +16,16 @@ const uid = () =>
 
 function blankPair(): CredentialPair {
 	return { id: uid(), label: '', iterableSession: '', xsrfToken: '' };
+}
+
+function blankChain(): ChainConfig {
+	return {
+		url: '',
+		method: 'POST',
+		body: '{\n  \n}',
+		select: 'campaignId',
+		assignTo: 'campaignIds',
+	};
 }
 
 function blankEndpoint(): EndpointConfig {
@@ -52,13 +62,19 @@ export function EndpointEditorDrawer({
 		if (open) {
 			setDraft(endpoint ? structuredClone(endpoint) : blankEndpoint());
 			setAdvancedOpen(
-				Boolean(endpoint?.headers.length || endpoint?.credentialPairs?.length),
+				Boolean(
+					endpoint?.headers.length ||
+						endpoint?.credentialPairs?.length ||
+						endpoint?.chain ||
+						endpoint?.steps,
+				),
 			);
 			setBodyError(undefined);
 		}
 	}, [open, endpoint]);
 
-	const showBody = !BODYLESS.includes(draft.method);
+	const isScenario = Boolean(draft.steps);
+	const showBody = !isScenario && !BODYLESS.includes(draft.method);
 	const hasPairs = Boolean(draft.credentialPairs?.length);
 
 	const errors = useMemo(() => validate(draft, showBody), [draft, showBody]);
@@ -89,12 +105,32 @@ export function EndpointEditorDrawer({
 		const pairs = (draft.credentialPairs ?? []).filter(
 			(pair) => pair.label?.trim() || pair.iterableSession.trim() || pair.xsrfToken.trim(),
 		);
+		const chain = draft.chain?.url.trim()
+			? {
+					...draft.chain,
+					url: draft.chain.url.trim(),
+					select: draft.chain.select.trim(),
+					assignTo: draft.chain.assignTo.trim(),
+					body: draft.chain.method === 'GET' ? undefined : draft.chain.body,
+				}
+			: undefined;
+		const prelude = draft.prelude?.url.trim()
+			? {
+					...draft.prelude,
+					url: draft.prelude.url.trim(),
+					select: draft.prelude.select.trim(),
+					assignTo: draft.prelude.assignTo.trim(),
+					body: draft.prelude.method === 'GET' ? undefined : draft.prelude.body,
+				}
+			: undefined;
 		const status: EndpointConfig['validation']['status'] = errors.length > 0 ? 'invalid' : 'valid';
 		onSave({
 			...draft,
 			xsrfOverride: undefined,
 			iterableSessionOverride: undefined,
 			credentialPairs: pairs.length ? pairs : undefined,
+			chain,
+			prelude,
 			validation: { status, issues: [] },
 		});
 	};
@@ -127,7 +163,42 @@ export function EndpointEditorDrawer({
 					/>
 				</label>
 
+				<div className={styles.requestRow}>
+					<label className={styles.field}>
+						<span className={styles.label}>Arm slug</span>
+						<input
+							className={`${styles.input} mono`}
+							value={draft.armSlug ?? ''}
+							placeholder="control"
+							onChange={(e) => set('armSlug', e.target.value)}
+						/>
+					</label>
+					<label className={styles.field}>
+						<span className={styles.label}>Arm role</span>
+						<select
+							className={styles.method}
+							value={draft.armRole ?? 'variant'}
+							onChange={(e) => set('armRole', e.target.value as 'control' | 'variant')}
+						>
+							<option value="control">control</option>
+							<option value="variant">variant</option>
+						</select>
+					</label>
+				</div>
+
 				{/* method + url */}
+				{isScenario ? (
+					<div className={styles.pairCard}>
+						<span className={styles.label}>
+							Scenario · {draft.steps?.length ?? 0} concurrent steps
+						</span>
+						<p className={styles.headerHint}>
+							{draft.prelude ? 'One shared prelude, then ' : ''}
+							{draft.steps?.map((step) => step.name).join(', ')}. Edit scenario request
+							shapes in JSON and re-import.
+						</p>
+					</div>
+				) : (
 				<div className={styles.field}>
 					<span className={styles.label}>Request</span>
 					<div className={styles.requestRow}>
@@ -153,6 +224,7 @@ export function EndpointEditorDrawer({
 					</div>
 					{fieldError(errors, 'url')}
 				</div>
+				)}
 
 				{/* body — hidden for GET */}
 				{showBody && (
@@ -192,7 +264,7 @@ export function EndpointEditorDrawer({
 						<span className={styles.chevron} data-open={advancedOpen}>
 							›
 						</span>
-						Advanced — headers, accounts, weight
+						Advanced — headers, chained request, accounts, weight
 					</button>
 
 					{advancedOpen && (
@@ -201,6 +273,16 @@ export function EndpointEditorDrawer({
 								headers={draft.headers}
 								onChange={(headers) => set('headers', headers)}
 							/>
+
+							{!isScenario && (
+								<>
+									<ChainEditor
+										chain={draft.chain}
+										onChange={(chain) => set('chain', chain)}
+									/>
+									{fieldError(errors, 'chain')}
+								</>
+							)}
 
 							<CredentialPairsEditor
 								pairs={draft.credentialPairs ?? []}
@@ -236,7 +318,7 @@ export function EndpointEditorDrawer({
 						checked={draft.enabled}
 						onChange={(e) => set('enabled', e.target.checked)}
 					/>
-					<span>Enabled — include in the run</span>
+					<span>Enabled — include in {isScenario ? 'the experiment' : 'the run'}</span>
 				</label>
 			</div>
 		</Drawer>
@@ -305,6 +387,96 @@ function HeadersEditor({
 					+ Add header
 				</button>
 			</div>
+		</div>
+	);
+}
+
+/* ----------------------------- chained request --------------------------- */
+
+function ChainEditor({
+	chain,
+	onChange,
+}: {
+	chain: ChainConfig | undefined;
+	onChange: (chain: ChainConfig | undefined) => void;
+}) {
+	const enabled = Boolean(chain);
+	const update = (patch: Partial<ChainConfig>) =>
+		onChange({ ...(chain ?? blankChain()), ...patch });
+
+	return (
+		<div className={styles.field}>
+			<label className={styles.checkboxRow}>
+				<input
+					type="checkbox"
+					checked={enabled}
+					onChange={(e) => onChange(e.target.checked ? chain ?? blankChain() : undefined)}
+				/>
+				<span>Chained request — run a prelude and feed its response into this body</span>
+			</label>
+			{enabled && chain && (
+				<div className={styles.pairCard}>
+					<p className={styles.headerHint}>
+						The prelude runs first. Values at <span className="mono">select</span> are written
+						into this request&apos;s <span className="mono">assignTo</span> field. Latency is
+						measured across both hops as one unit.
+					</p>
+					<div className={styles.field}>
+						<span className={styles.label}>Prelude request</span>
+						<div className={styles.requestRow}>
+							<select
+								className={`${styles.method} mono`}
+								value={chain.method}
+								aria-label="Chain HTTP method"
+								onChange={(e) => update({ method: e.target.value as HttpMethod })}
+							>
+								{METHODS.map((m) => (
+									<option key={m} value={m}>
+										{m}
+									</option>
+								))}
+							</select>
+							<input
+								className={`${styles.input} ${styles.url} mono`}
+								value={chain.url}
+								placeholder="https://app.iterable.com/analyticsv2/campaigns-for-metrics"
+								inputMode="url"
+								onChange={(e) => update({ url: e.target.value })}
+							/>
+						</div>
+					</div>
+					{chain.method !== 'GET' && (
+						<label className={styles.field}>
+							<span className={styles.label}>Prelude JSON body</span>
+							<textarea
+								className={`${styles.textarea} mono`}
+								value={chain.body ?? ''}
+								spellCheck={false}
+								rows={6}
+								onChange={(e) => update({ body: e.target.value })}
+							/>
+						</label>
+					)}
+					<label className={styles.field}>
+						<span className={styles.label}>Select field from prelude JSON</span>
+						<input
+							className={`${styles.input} mono`}
+							value={chain.select}
+							placeholder="campaignId"
+							onChange={(e) => update({ select: e.target.value })}
+						/>
+					</label>
+					<label className={styles.field}>
+						<span className={styles.label}>Assign into this request body</span>
+						<input
+							className={`${styles.input} mono`}
+							value={chain.assignTo}
+							placeholder="campaignIds"
+							onChange={(e) => update({ assignTo: e.target.value })}
+						/>
+					</label>
+				</div>
+			)}
 		</div>
 	);
 }
@@ -392,11 +564,11 @@ function CredentialPairsEditor({
 function validate(d: EndpointConfig, showBody: boolean): { path: string; message: string }[] {
 	const issues: { path: string; message: string }[] = [];
 	if (!d.name.trim()) issues.push({ path: 'name', message: 'Name is required.' });
-	if (!d.url.trim()) {
+	if (!d.steps && !d.url.trim()) {
 		issues.push({ path: 'url', message: 'URL is required.' });
-	} else if (!/^https:\/\//i.test(d.url)) {
+	} else if (!d.steps && !/^https:\/\//i.test(d.url)) {
 		issues.push({ path: 'url', message: 'URL must use https://' });
-	} else {
+	} else if (!d.steps) {
 		try {
 			new URL(d.url);
 		} catch {
@@ -418,6 +590,61 @@ function validate(d: EndpointConfig, showBody: boolean): { path: string; message
 			issues.push({
 				path: 'credentialPairs',
 				message: 'Each account pair needs both ITERABLE_SESSION and X-XSRF-TOKEN.',
+			});
+		}
+	}
+
+	if (d.chain) {
+		if (!d.chain.url.trim()) {
+			issues.push({ path: 'chain', message: 'Chain prelude URL is required.' });
+		} else if (!/^https:\/\//i.test(d.chain.url)) {
+			issues.push({ path: 'chain', message: 'Chain prelude URL must use https://' });
+		}
+		if (!d.chain.select.trim() || !d.chain.assignTo.trim()) {
+			issues.push({
+				path: 'chain',
+				message: 'Chain select and assignTo fields are required.',
+			});
+		}
+		if (d.chain.method !== 'GET' && d.chain.body?.trim()) {
+			try {
+				JSON.parse(d.chain.body);
+			} catch {
+				issues.push({ path: 'chain', message: 'Chain body must be valid JSON.' });
+			}
+		}
+	}
+	if (d.steps) {
+		const names = new Set<string>();
+		for (const step of d.steps) {
+			const name = step.name.trim().toLowerCase();
+			if (!name || names.has(name) || !step.url.startsWith('https://')) {
+				issues.push({
+					path: 'steps',
+					message: 'Scenario steps need unique names and HTTPS URLs.',
+				});
+				break;
+			}
+			names.add(name);
+			if (step.method !== 'GET' && step.body?.trim()) {
+				try {
+					JSON.parse(step.body);
+				} catch {
+					issues.push({ path: 'steps', message: `Step ${step.name} body must be valid JSON.` });
+					break;
+				}
+			}
+		}
+	}
+	if (d.prelude) {
+		if (
+			!d.prelude.url.startsWith('https://') ||
+			!d.prelude.select.trim() ||
+			!d.prelude.assignTo.trim()
+		) {
+			issues.push({
+				path: 'prelude',
+				message: 'Scenario prelude needs an HTTPS URL, select, and assignTo.',
 			});
 		}
 	}

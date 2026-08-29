@@ -41,8 +41,13 @@ interface ActiveRun {
 
 export class RunManager {
 	private activeRun: ActiveRun | null = null;
+	private extraBusy: () => boolean = () => false;
 
 	constructor(private readonly env: AppEnv) {}
+
+	setBusyCheck(fn: () => boolean): void {
+		this.extraBusy = fn;
+	}
 
 	validate(
 		config: RunConfig,
@@ -79,6 +84,9 @@ export class RunManager {
 
 		if (this.activeRun && !this.isTerminal(this.activeRun.status)) {
 			throw new Error('A run is already in progress');
+		}
+		if (this.extraBusy()) {
+			throw new Error('An experiment is already in progress');
 		}
 
 		const expandedConfig: RunConfig = {
@@ -285,6 +293,10 @@ export class RunManager {
 
 	private isTerminal(status: RunStatus): boolean {
 		return status === 'completed' || status === 'cancelled' || status === 'failed';
+	}
+
+	hasActiveRun(): boolean {
+		return Boolean(this.activeRun && !this.isTerminal(this.activeRun.status));
 	}
 }
 
